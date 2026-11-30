@@ -3,6 +3,11 @@ import styled from 'styled-components'
 import Modal from '../../components/Modal.jsx'
 import { reportStatuses } from './reportApi.js'
 
+const nextStatusByCode = {
+  UNRESOLVED: 'IN_PROGRESS',
+  IN_PROGRESS: 'RESOLVED',
+}
+
 const Section = styled.section`
   h2 {
     margin: 0 0 ${({ theme }) => theme.space[3]};
@@ -33,13 +38,17 @@ const Option = styled.button`
   word-break: keep-all;
   cursor: pointer;
 
-  &[aria-current="true"] {
-    background: ${({ theme }) => theme.report.color.surface};
-    color: ${({ theme }) => theme.report.color.focus};
+  &:disabled {
+    color: ${({ theme }) => theme.report.color.muted};
     cursor: default;
   }
 
-  &:hover:not([aria-disabled="true"]) {
+  &[aria-current="true"] {
+    background: ${({ theme }) => theme.report.color.surface};
+    color: ${({ theme }) => theme.report.color.focus};
+  }
+
+  &:hover:enabled {
     background: ${({ theme }) => theme.report.color.hover};
   }
 
@@ -80,14 +89,22 @@ export default function ReportStatusControl({ currentStatus, onChange }) {
   const [isConfirming, setIsConfirming] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const nextStatus = nextStatusByCode[currentStatus]
 
   async function save(status) {
+    if (isSaving || status !== nextStatus) return
+
     setIsSaving(true)
     setErrorMessage('')
     try {
       await onChange(status)
       setIsConfirming(false)
     } catch (error) {
+      if (error.code === 'P008') {
+        setIsConfirming(false)
+        setErrorMessage('처리 상태는 접수 → 처리 중 → 처리 완료 순서로만 변경할 수 있어요. 새로고침해서 현재 상태를 확인해 주세요.')
+        return
+      }
       setErrorMessage(error.status === 401
         ? '로그인 후 다시 시도해 주세요.'
         : '처리 상태를 저장하지 못했어요. 다시 시도해 주세요.')
@@ -97,8 +114,6 @@ export default function ReportStatusControl({ currentStatus, onChange }) {
   }
 
   function select(status) {
-    if (isSaving || status === currentStatus) return
-
     if (status === 'RESOLVED') {
       setErrorMessage('')
       setIsConfirming(true)
@@ -124,7 +139,7 @@ export default function ReportStatusControl({ currentStatus, onChange }) {
               key={code}
               type="button"
               aria-current={isCurrent ? 'true' : undefined}
-              aria-disabled={isCurrent || isSaving}
+              disabled={code !== nextStatus || isSaving}
               onClick={() => select(code)}
             >
               {label}{isCurrent && ' · 현재'}
