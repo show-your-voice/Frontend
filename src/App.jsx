@@ -14,12 +14,14 @@ import ManagerInfoPage from './features/managers/ManagerInfoPage.jsx'
 import FloorPlan from './features/school-map/FloorPlan.jsx'
 import MapManagementPage from './features/school-map/MapManagementPage.jsx'
 import PlaceActionModal from './features/school-map/PlaceActionModal.jsx'
+import RoomRoadviewPage from './features/school-map/RoomRoadviewPage.jsx'
 import { schoolMapPreviewData, splitPlacesByDisplayType } from './features/school-map/schoolMapPreviewData.js'
 import ReportForm from './features/reports/ReportForm.jsx'
 import ReportList from './features/reports/ReportList.jsx'
 import ManagerReportDetailPage from './features/reports/ManagerReportDetailPage.jsx'
 import ReportDetailPanel from './features/reports/ReportDetailPanel.jsx'
-import { createReport, fetchManagerReports, fetchReportDetail, fetchRooms, updateReport } from './features/reports/reportApi.js'
+import { toReportFieldErrors } from './features/reports/reportFormValidation.js'
+import { createReport, fetchActivePlaceReports, fetchAssignedReports, fetchReportDetail, fetchReportPage, fetchRooms, paginateReports, reportStatuses, updateReport } from './features/reports/reportApi.js'
 import { mapReportPreviewData } from './features/reports/reportPreviewData.js'
 
 const ReportPage = styled.main`
@@ -60,6 +62,33 @@ const SchoolMapContent = styled.div`
   overflow: hidden;
 
   @media (max-width: 980px) { height: auto; min-height: 100%; grid-template-columns: 1fr; overflow: visible; }
+`
+
+const RoomFilterChip = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.space[1]};
+  max-width: 100%;
+  padding: ${({ theme }) => theme.space[1]} ${({ theme }) => theme.space[3]};
+  border: 0;
+  border-radius: ${({ theme }) => theme.radius.full};
+  background: ${({ theme }) => theme.reportForm.color.optionActive};
+  color: ${({ theme }) => theme.reportForm.color.optionActiveText};
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+
+  span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.reportForm.color.optionActiveText};
+    outline-offset: 2px;
+  }
 `
 
 const PickRoomGuide = styled.div`
@@ -167,8 +196,9 @@ function HeaderLayout() {
   const navigate = useNavigate()
   const matches = useMatches()
   const header = [...matches].reverse().find((match) => match.handle?.header)?.handle.header
-  const sessionMatch = matches.find((match) => ['manager', 'manager-directory', 'manager-map', 'assignment-rules'].includes(match.id))
-  const account = sessionMatch?.loaderData
+  const account = matches.find((match) => (
+    ['user-session', 'manager', 'manager-directory', 'manager-map', 'assignment-rules'].includes(match.id)
+  ))?.loaderData
   const isTeacher = account?.role === 'TEACHER'
   const [loggingOut, setLoggingOut] = useState(false)
 
@@ -180,11 +210,11 @@ function HeaderLayout() {
 
   return (
     <>
-      {(!sessionMatch || account) && (
+      {account && (
         <Header
           brand="너목보"
-          navigationLabel={header?.navigationLabel ?? '교내 지도'}
-          userName={account?.name ?? '김학생'}
+          navigationLabel={header?.navigationLabel}
+          userName={account.name}
           userRole={isTeacher ? '관리자' : undefined}
           variant={isTeacher ? 'admin' : 'user'}
           loggingOut={loggingOut}
@@ -282,6 +312,7 @@ function ReportEditor({ rooms, report, detailPath, onCancel }) {
   const location = useLocation()
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const [serverErrors, setServerErrors] = useState({})
   const [pickedRoomId, setPickedRoomId] = useState(null)
   const [pickingRoom, setPickingRoom] = useState(false)
   const room = rooms.find((item) => item.id === (pickedRoomId ?? report?.roomId ?? location.state?.roomId))
@@ -289,12 +320,23 @@ function ReportEditor({ rooms, report, detailPath, onCancel }) {
   function pickRoom(id) {
     setPickedRoomId(id)
     setPickingRoom(false)
+    clearServerError('room')
+  }
+
+  function clearServerError(name) {
+    setServerErrors((current) => {
+      if (!current[name]) return current
+      const next = { ...current }
+      delete next[name]
+      return next
+    })
   }
 
   async function submitReport(values) {
     if (submitting) return
     setSubmitting(true)
     setSubmitError('')
+    setServerErrors({})
     try {
       const saved = report ? await updateReport(report.id, values, report) : await createReport(values)
       navigate({ pathname: report ? detailPath : `/reports/${saved.id}`, search: location.search }, {
@@ -303,7 +345,13 @@ function ReportEditor({ rooms, report, detailPath, onCancel }) {
       })
     } catch (error) {
       const fallback = report ? '게시물을 수정하지 못했어요.' : '신고를 등록하지 못했어요.'
-      setSubmitError(error instanceof ApiError ? error.fieldErrors[0]?.reason ?? error.message : fallback)
+      if (error instanceof ApiError) {
+        const { fields, others } = toReportFieldErrors(error.fieldErrors)
+        setServerErrors(fields)
+        setSubmitError(others[0] ?? (Object.keys(fields).length ? '' : error.message))
+      } else {
+        setSubmitError(fallback)
+      }
       setSubmitting(false)
     }
   }
@@ -312,7 +360,7 @@ function ReportEditor({ rooms, report, detailPath, onCancel }) {
     <>
       <div hidden={pickingRoom}>
         <ReportForm room={room} initialReport={report}
-          submitting={submitting} submitError={submitError} onPickRoom={() => setPickingRoom(true)}
+          submitting={submitting} submitError={submitError} serverErrors={serverErrors} onFieldEdit={clearServerError} onPickRoom={() => setPickingRoom(true)}
           onSubmit={submitReport} onCancel={onCancel} />
       </div>
       {pickingRoom && (
@@ -322,26 +370,20 @@ function ReportEditor({ rooms, report, detailPath, onCancel }) {
   )
 }
 
-function toReportCard(report) {
-  const statusByValue = {
-    UNRESOLVED: { tone: 'received', label: '접수' },
-    IN_PROGRESS: { tone: 'inProgress', label: '처리 중' },
-    RESOLVED: { tone: 'completed', label: '처리 완료' },
-  }
-
+function toPreviewReportCard(report, location) {
   return {
     id: report.id,
     title: report.title,
     description: report.content,
-    date: (report.receivedAt ?? report.created_at)?.slice(0, 10) ?? '',
-    author: report.authorName ?? report.author_name ?? '',
-    location: [report.placeName, report.roomName].filter(Boolean).join(' · '),
-    status: statusByValue[report.status?.code ?? report.status] ?? report.status,
+    date: report.created_at.slice(0, 10),
+    author: report.author_name,
+    location,
+    status: reportStatuses.find(({ code }) => code === report.status),
   }
 }
 
-function isActiveReport(report) {
-  return ['UNRESOLVED', 'IN_PROGRESS'].includes(report.status?.code ?? report.status)
+function isActivePreviewReport(report) {
+  return ['UNRESOLVED', 'IN_PROGRESS'].includes(report.status)
 }
 
 function mapRequestError(error, subject) {
@@ -371,8 +413,11 @@ function SchoolMapContentPage({ usePreview, renderReports, pickPlaceId, onPickRo
   const [reportsAttempt, setReportsAttempt] = useState(0)
   const [liveFloor, setLiveFloor] = useState(null)
   const [liveReports, setLiveReports] = useState(null)
+  const [liveList, setLiveList] = useState(null)
+  const [listPage, setListPage] = useState({ key: '', page: 0 })
   const [selectedRoom, setSelectedRoom] = useState(() => location.state?.roomId ? { id: location.state.roomId, placeId: location.state.placeId, isLive: true } : null)
   const [actionRoom, setActionRoom] = useState(null)
+  const [roadviewRoom, setRoadviewRoom] = useState(null)
   const [detailRoom, setDetailRoom] = useState(null)
   const [selectedPlace, setSelectedPlace] = useState(() => pickPlaceId != null ? { id: pickPlaceId, isLive: true } : null)
   const [selectedStatus, setSelectedStatus] = useState('all')
@@ -413,9 +458,8 @@ function SchoolMapContentPage({ usePreview, renderReports, pickPlaceId, onPickRo
   useEffect(() => {
     if (!isLive || selectedPlaceId == null) return
     let ignore = false
-    request(`/api/posts?placeId=${selectedPlaceId}`)
+    fetchActivePlaceReports(selectedPlaceId)
       .then((data) => {
-        if (!Array.isArray(data)) throw new Error('Invalid reports response')
         if (!ignore) setLiveReports({ placeId: selectedPlaceId, attempt: reportsAttempt, data })
       })
       .catch((error) => {
@@ -431,7 +475,10 @@ function SchoolMapContentPage({ usePreview, renderReports, pickPlaceId, onPickRo
       : mapReportPreviewData.filter((report) => roomsById.get(report.room_id)?.place_id === selectedPlaceId),
     [isLive, reportsResult, roomsById, selectedPlaceId],
   )
-  const activePlaceReports = useMemo(() => selectedPlaceReports.filter(isActiveReport), [selectedPlaceReports])
+  const activePlaceReports = useMemo(
+    () => isLive ? selectedPlaceReports : selectedPlaceReports.filter(isActivePreviewReport),
+    [isLive, selectedPlaceReports],
+  )
   const roomCounts = useMemo(() => {
     const counts = new Map()
     for (const report of activePlaceReports) {
@@ -455,12 +502,37 @@ function SchoolMapContentPage({ usePreview, renderReports, pickPlaceId, onPickRo
     return counts
   }, [activePlaceReports, roomsById])
   const roomSelection = selectedRoom?.placeId === selectedPlaceId && selectedRoom?.isLive === isLive ? selectedRoom : null
-  const placeReports = useMemo(
-    () => selectedPlaceReports
-      .filter((report) => roomSelection === null || roomSelection.id === (report.roomId ?? report.room_id))
-      .map((report) => toReportCard({ placeName: currentPlace?.name, roomName: roomsById.get(report.room_id)?.name, ...report })),
-    [currentPlace?.name, roomSelection, roomsById, selectedPlaceReports],
+  const roomFilterName = roomSelection && (
+    selectedPlaceReports.find((report) => (report.roomId ?? report.room_id) === roomSelection.id)?.roomName
+    ?? floorResult?.data?.rooms?.find((room) => room.id === roomSelection.id)?.name
+    ?? (isLive ? undefined : roomsById.get(roomSelection.id)?.name)
+    ?? '선택한 실'
   )
+  const listKey = `${selectedPlaceId}:${roomSelection?.id ?? ''}:${selectedStatus}`
+  if (listPage.key !== listKey) setListPage({ key: listKey, page: 0 })
+  const page = listPage.key === listKey ? listPage.page : 0
+  const showList = !renderReports && !reportId
+  const listQueryKey = `${listKey}:${page}:${reportsAttempt}`
+  const liveListResult = liveList?.key === listQueryKey ? liveList : null
+
+  useEffect(() => {
+    if (!isLive || !showList || selectedPlaceId == null) return
+    let ignore = false
+    fetchReportPage({ placeId: selectedPlaceId, roomId: roomSelection?.id, status: selectedStatus, page })
+      .then((result) => { if (!ignore) setLiveList({ key: listQueryKey, ...result }) })
+      .catch((error) => { if (!ignore) setLiveList({ key: listQueryKey, error: mapRequestError(error, '신고 목록을') }) })
+    return () => { ignore = true }
+  }, [isLive, listQueryKey, page, roomSelection?.id, selectedPlaceId, selectedStatus, showList])
+
+  const previewList = useMemo(() => {
+    if (isLive) return null
+    const reports = selectedPlaceReports
+      .filter((report) => roomSelection === null || roomSelection.id === report.room_id)
+      .map((report) => toPreviewReportCard(report, [currentPlace?.name, roomsById.get(report.room_id)?.name].filter(Boolean).join(' · ')))
+      .filter((report) => selectedStatus === 'all' || report.status.tone === selectedStatus)
+    return paginateReports(reports, page)
+  }, [currentPlace?.name, isLive, page, roomSelection, roomsById, selectedPlaceReports, selectedStatus])
+  const reportList = isLive ? liveListResult : previewList
 
   function changePlace(placeId) {
     if (placeId !== selectedPlaceId) {
@@ -489,6 +561,19 @@ function SchoolMapContentPage({ usePreview, renderReports, pickPlaceId, onPickRo
     if (reportId) navigate('/')
   }
 
+  if (roadviewRoom) {
+    return (
+      <SchoolMapLayout>
+        <RoomRoadviewPage
+          room={roadviewRoom}
+          roomId={isLive ? roadviewRoom.id : undefined}
+          onExit={() => setRoadviewRoom(null)}
+          onReport={() => navigate('/reports/new', { state: { roomId: isLive ? roadviewRoom.id : undefined } })}
+        />
+      </SchoolMapLayout>
+    )
+  }
+
   return (
     <SchoolMapLayout>
       <SchoolMapContent>
@@ -513,11 +598,19 @@ function SchoolMapContentPage({ usePreview, renderReports, pickPlaceId, onPickRo
           />
         ) : (
           <ReportList
-            reports={placeReports} selectedStatus={selectedStatus} onStatusChange={setSelectedStatus}
+            reports={reportList?.reports ?? []} selectedStatus={selectedStatus} onStatusChange={setSelectedStatus}
+            totalCount={reportList?.totalCount} page={page} totalPages={reportList?.totalPages}
+            onPageChange={(nextPage) => setListPage({ key: listKey, page: nextPage })}
+            headingAction={roomSelection && (
+              <RoomFilterChip type="button" aria-label={`${roomFilterName} 필터 해제하고 전체 보기`} onClick={() => setSelectedRoom(null)}>
+                <span>{roomFilterName}만 보는 중</span>
+                <span aria-hidden="true">✕</span>
+              </RoomFilterChip>
+            )}
             onSelectReport={isLive && !onPickRoom ? (report) => navigate(`/reports/${report.id}`) : undefined}
-            isLoading={placesLoading || (isLive && selectedPlaceId != null && !reportsResult)}
-            errorMessage={placesError || reportsResult?.error}
-            onRetry={reportsResult?.error ? () => setReportsAttempt((attempt) => attempt + 1) : undefined}
+            isLoading={placesLoading || (isLive && selectedPlaceId != null && !liveListResult)}
+            errorMessage={placesError || liveListResult?.error}
+            onRetry={liveListResult?.error ? () => setReportsAttempt((attempt) => attempt + 1) : undefined}
             emptyMessage={selectedPlaceId == null ? '조회할 장소가 없습니다.' : undefined}
           />
         )}
@@ -532,6 +625,10 @@ function SchoolMapContentPage({ usePreview, renderReports, pickPlaceId, onPickRo
         <PlaceActionModal
           roomName={actionRoom.name}
           onClose={() => setActionRoom(null)}
+          onRoadview={() => {
+            setRoadviewRoom(actionRoom)
+            setActionRoom(null)
+          }}
           onReport={() => navigate('/reports/new', { state: { roomId: isLive ? actionRoom.id : undefined } })}
         />
       )}
@@ -539,31 +636,59 @@ function SchoolMapContentPage({ usePreview, renderReports, pickPlaceId, onPickRo
   )
 }
 
+function ManagerReportList({ placeId, placeName, roomId, assignedOnly, selectedStatus, ...listProps }) {
+  const [attempt, setAttempt] = useState(0)
+  const [listPage, setListPage] = useState({ key: '', page: 0 })
+  const [result, setResult] = useState(null)
+  const filterKey = `${assignedOnly}:${placeId}:${roomId ?? ''}:${selectedStatus}`
+  if (listPage.key !== filterKey) setListPage({ key: filterKey, page: 0 })
+  const page = listPage.key === filterKey ? listPage.page : 0
+  const queryKey = `${assignedOnly ? `${assignedOnly}:${placeId}` : `${filterKey}:${page}`}:${attempt}`
+  const currentResult = result?.key === queryKey ? result : null
+
+  useEffect(() => {
+    if (placeId == null) return
+    let ignore = false
+    const load = assignedOnly
+      ? fetchAssignedReports()
+      : fetchReportPage({ placeId, roomId, status: selectedStatus, page })
+    load
+      .then((data) => { if (!ignore) setResult({ key: queryKey, data }) })
+      .catch((error) => { if (!ignore) setResult({ key: queryKey, errorMessage: mapRequestError(error, '신고 목록을') }) })
+    return () => { ignore = true }
+  }, [assignedOnly, page, placeId, queryKey, roomId, selectedStatus])
+
+  const reportList = useMemo(() => {
+    if (!currentResult?.data) return null
+    if (!assignedOnly) return currentResult.data
+    const reports = currentResult.data.filter((report) => report.placeName === placeName &&
+      (roomId == null || report.roomId === roomId) &&
+      (selectedStatus === 'all' || report.status.tone === selectedStatus))
+    return paginateReports(reports, page)
+  }, [assignedOnly, currentResult, page, placeName, roomId, selectedStatus])
+
+  return (
+    <ReportList
+      {...listProps}
+      reports={reportList?.reports ?? []}
+      selectedStatus={selectedStatus}
+      totalCount={reportList?.totalCount}
+      page={page}
+      totalPages={reportList?.totalPages}
+      onPageChange={(nextPage) => setListPage({ key: filterKey, page: nextPage })}
+      isLoading={placeId != null && !currentResult}
+      errorMessage={currentResult?.errorMessage}
+      onRetry={() => setAttempt((value) => value + 1)}
+    />
+  )
+}
+
 function ManagerReportsPage({ usePreview }) {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [requestVersion, setRequestVersion] = useState(0)
-  const [result, setResult] = useState(null)
   const assignedOnly = searchParams.get('scope') !== 'all'
   const statusParam = searchParams.get('status')
   const selectedStatus = ['received', 'inProgress', 'completed'].includes(statusParam) ? statusParam : 'all'
-  const currentResult = result?.assignedOnly === assignedOnly && result.version === requestVersion ? result : null
-
-  useEffect(() => {
-    let ignore = false
-
-    fetchManagerReports({ assignedOnly })
-      .then((reports) => {
-        if (!ignore) setResult({ assignedOnly, version: requestVersion, reports })
-      })
-      .catch((error) => {
-        if (!ignore) setResult({ assignedOnly, version: requestVersion, errorMessage: mapRequestError(error, '신고 목록을') })
-      })
-
-    return () => {
-      ignore = true
-    }
-  }, [assignedOnly, requestVersion])
 
   function updateFilter(name, value) {
     const next = new URLSearchParams(searchParams)
@@ -573,9 +698,13 @@ function ManagerReportsPage({ usePreview }) {
   }
 
   return (
-    <SchoolMapContentPage usePreview={usePreview} renderReports={({ placeName, roomId }) => (
-        <ReportList
-          reports={(currentResult?.reports ?? []).filter((report) => report.placeName === placeName && (roomId == null || report.roomId === roomId))}
+    <SchoolMapContentPage usePreview={usePreview} renderReports={({ placeId, placeName, roomId }) => (
+        <ManagerReportList
+          placeId={placeId}
+          placeName={placeName}
+          roomId={roomId}
+          assignedOnly={assignedOnly}
+          selectedStatus={selectedStatus}
           title={assignedOnly ? '내 담당 신고' : '전체 불편 신고'}
           headingAction={(
             <AssignedReportsToggle>
@@ -587,12 +716,8 @@ function ManagerReportsPage({ usePreview }) {
               내 담당만 보기
             </AssignedReportsToggle>
           )}
-          selectedStatus={selectedStatus}
           onStatusChange={(status) => updateFilter('status', status === 'all' ? null : status)}
           onSelectReport={(report) => navigate({ pathname: `/manager/reports/${report.id}`, search: searchParams.toString() })}
-          isLoading={!currentResult}
-          errorMessage={currentResult?.errorMessage}
-          onRetry={() => setRequestVersion((version) => version + 1)}
           emptyMessage={assignedOnly ? '내게 배정된 신고가 없어요.' : '조회된 신고가 없어요.'}
         />
     )} />
@@ -613,16 +738,17 @@ const router = createBrowserRouter([
     element: <HeaderLayout />,
     children: [
       {
+        id: 'user-session',
         loader: loadSession,
         HydrateFallback: SessionLoading,
         ErrorBoundary: SessionError,
         children: [
           { path: '/reports/:reportId', element: <SchoolMapPage />, handle: { header: { navigationLabel: '교내 지도' } } },
           { path: '/reports/new', ...reportFormRoute, handle: { header: { navigationLabel: '신고 작성' } } },
+          { path: '/reports/:reportId/edit', ...editRoute },
           { index: true, element: <SchoolMapPage />, handle: { header: { navigationLabel: '교내 지도' } } },
         ],
       },
-      { path: '/reports/:reportId/edit', ...editRoute },
       {
         id: 'manager',
         path: '/manager/reports',
@@ -652,7 +778,6 @@ const router = createBrowserRouter([
         HydrateFallback: SessionLoading,
         ErrorBoundary: SessionError,
         element: <AssignmentRulesPage />,
-        handle: { header: { navigationLabel: '담당 규칙' } },
       },
       {
         id: 'manager-directory',
@@ -661,7 +786,6 @@ const router = createBrowserRouter([
         HydrateFallback: SessionLoading,
         ErrorBoundary: SessionError,
         element: <ManagerInfoPage />,
-        handle: { header: { navigationLabel: '담당자 정보' } },
       },
     ],
   },
