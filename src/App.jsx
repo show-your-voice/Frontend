@@ -9,6 +9,7 @@ import { fetchSession, logout } from './features/auth/authApi.js'
 import LoginForm from './features/auth/LoginForm.jsx'
 import { loginRedirectPath } from './features/auth/loginRedirect.js'
 import SignupForm from './features/auth/SignupForm.jsx'
+import AssignmentRulesPage from './features/managers/AssignmentRulesPage.jsx'
 import ManagerInfoPage from './features/managers/ManagerInfoPage.jsx'
 import FloorPlan from './features/school-map/FloorPlan.jsx'
 import MapManagementPage from './features/school-map/MapManagementPage.jsx'
@@ -195,7 +196,9 @@ function HeaderLayout() {
   const navigate = useNavigate()
   const matches = useMatches()
   const header = [...matches].reverse().find((match) => match.handle?.header)?.handle.header
-  const account = matches.find((match) => ['user-session', 'manager', 'manager-directory', 'manager-map'].includes(match.id))?.loaderData
+  const account = matches.find((match) => (
+    ['user-session', 'manager', 'manager-directory', 'manager-map', 'assignment-rules'].includes(match.id)
+  ))?.loaderData
   const isTeacher = account?.role === 'TEACHER'
   const [loggingOut, setLoggingOut] = useState(false)
 
@@ -767,6 +770,14 @@ const router = createBrowserRouter([
         ErrorBoundary: SessionError,
         element: <MapManagementPage />,
         handle: { header: { navigationLabel: '교내 지도' } },
+      },
+      {
+        id: 'assignment-rules',
+        path: '/manager/assignment-rules',
+        loader: loadManager,
+        HydrateFallback: SessionLoading,
+        ErrorBoundary: SessionError,
+        element: <AssignmentRulesPage />,
       },
       {
         id: 'manager-directory',
