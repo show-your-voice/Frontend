@@ -210,7 +210,7 @@ function HeaderLayout() {
       {account && (
         <Header
           brand="너목보"
-          navigationLabel={header?.navigationLabel ?? '교내 지도'}
+          navigationLabel={header?.navigationLabel}
           userName={account.name}
           userRole={isTeacher ? '관리자' : undefined}
           variant={isTeacher ? 'admin' : 'user'}
@@ -775,7 +775,6 @@ const router = createBrowserRouter([
         HydrateFallback: SessionLoading,
         ErrorBoundary: SessionError,
         element: <ManagerInfoPage />,
-        handle: { header: { navigationLabel: '담당자 정보' } },
       },
     ],
   },

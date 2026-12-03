@@ -12,10 +12,11 @@ const HeaderContainer = styled.header`
 
   .brand { display: flex; flex: 0 0 auto; width: 93.458px; height: 40px; margin-right: 40px; }
   .brand img { width: 100%; height: 100%; object-fit: contain; }
-  nav ul { display: flex; gap: 28px; margin: 0; padding: 0; list-style: none; font-size: 16px; font-weight: 500; }
+  nav ul { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 0; padding: 0; list-style: none; font-size: 16px; font-weight: 500; }
+  nav li { white-space: nowrap; }
   nav a { color: #615c5f; text-decoration: none; }
   nav [aria-current='page'] {
-    color: ${({ theme }) => theme.schoolMap.color.accent};
+    color: ${({ theme }) => theme.schoolMap.color.accentText};
     font-weight: 700;
   }
   .account { display: flex; align-items: center; gap: 12px; margin-left: auto; }
@@ -32,7 +33,7 @@ const HeaderContainer = styled.header`
     padding: 0 12px;
 
     .brand { width: 72px; height: 32px; margin-right: 12px; }
-    nav ul { gap: 12px; font-size: 13px; }
+    nav ul { column-gap: 12px; font-size: 13px; }
     p { gap: 4px; font-size: 12px; }
     svg { width: 18px; height: 18px; }
     .user-role { display: none; }
@@ -53,7 +54,13 @@ export default function Header({ brand, navigationLabel, userName, userRole, var
               <li><NavLink to="/manager/map" end>지도 관리</NavLink></li>
             </>
           )}
-          {(variant !== 'admin' || navigationLabel !== '교내 지도') && <li aria-current="page">{navigationLabel}</li>}
+          {variant === 'user' && !navigationLabel && (
+            <li><NavLink to="/" end>교내 지도</NavLink></li>
+          )}
+          {navigationLabel && (variant !== 'admin' || navigationLabel !== '교내 지도') && (
+            <li aria-current="page">{navigationLabel}</li>
+          )}
+          <li><NavLink to="/managers" end>담당자 조회</NavLink></li>
         </ul>
       </nav>
       <div className="account">
