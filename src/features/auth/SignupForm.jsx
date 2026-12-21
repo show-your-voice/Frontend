@@ -1,6 +1,8 @@
 import { ApiError } from '../../api/client.js'
-import TextField from '../../components/TextField.jsx'
-import AuthLayout from './AuthLayout.jsx'
+import lockIcon from '../../assets/redesign/auth/icon-lock.svg'
+import userIcon from '../../assets/redesign/auth/icon-user.svg'
+import AuthField from './AuthField.jsx'
+import AuthLayout, { AuthLink } from './AuthLayout.jsx'
 import { signUp } from './authApi.js'
 import { LOGIN_ID_RULE, PASSWORD_RULE, signupErrorsFrom, validateSignup } from './authValidation.js'
 import EmailVerificationFields from './EmailVerificationFields.jsx'
@@ -29,15 +31,20 @@ export default function SignupForm({ onSignup, onLoginClick }) {
 
   return (
     <AuthLayout
+      variant="signup"
       title="회원가입"
-      description="학교 이메일(@dsm.hs.kr)로만 가입할 수 있어요."
       submitLabel="가입하기"
       submitting={submitting}
       submitDisabled={verification.status !== 'verified'}
       formError={verification.errors.form ?? errors.form}
-      footerText="이미 계정이 있나요?"
-      footerActionLabel="로그인"
-      onFooterAction={onLoginClick}
+      // 인증번호 입력 중(R-02-2·R-02-3)에는 칸이 늘어나 간격을 9px로 줄인다.
+      gap={verification.status === 'sent' ? '9px' : '13px'}
+      links={(
+        <>
+          이미 계정이 있나요?
+          <AuthLink onClick={onLoginClick}>로그인</AuthLink>
+        </>
+      )}
       onSubmit={handleSubmit}
     >
       <EmailVerificationFields
@@ -46,48 +53,50 @@ export default function SignupForm({ onSignup, onLoginClick }) {
         onEmailChange={handleEmailChange}
         verification={verification}
       />
-      <TextField
+      <AuthField
         id="signup-login-id"
         name="loginId"
         label="아이디"
-        placeholder="아이디를 입력하세요"
+        icon={userIcon}
+        placeholder={`아이디 (${LOGIN_ID_RULE})`}
         autoComplete="username"
         maxLength={20}
         value={values.loginId}
         onChange={handleChange}
-        helper={LOGIN_ID_RULE}
         error={errors.loginId}
       />
-      <TextField
+      <AuthField
         id="signup-name"
         name="name"
         label="이름"
-        placeholder="이름을 입력하세요"
+        icon={userIcon}
+        placeholder="이름"
         autoComplete="name"
         maxLength={50}
         value={values.name}
         onChange={handleChange}
         error={errors.name}
       />
-      <TextField
+      <AuthField
         id="signup-password"
         name="password"
         type="password"
         label="비밀번호"
-        placeholder="비밀번호를 입력하세요"
+        icon={lockIcon}
+        placeholder={`비밀번호 (${PASSWORD_RULE})`}
         autoComplete="new-password"
         maxLength={50}
         value={values.password}
         onChange={handleChange}
-        helper={PASSWORD_RULE}
         error={errors.password}
       />
-      <TextField
+      <AuthField
         id="signup-password-confirm"
         name="passwordConfirm"
         type="password"
         label="비밀번호 확인"
-        placeholder="비밀번호를 한 번 더 입력하세요"
+        icon={lockIcon}
+        placeholder="비밀번호 확인"
         autoComplete="new-password"
         maxLength={50}
         value={values.passwordConfirm}
