@@ -1,20 +1,13 @@
 import styled from 'styled-components'
-import alertIcon from '../assets/icons/alert.svg'
+import { rdText } from '../styles/theme.js'
 
+// 피그마 R-05-1 예외처리처럼 아이콘 없이 12px 위험 색 문구만 보인다.
 const Message = styled.p`
-  display: flex;
-  align-items: flex-start;
-  gap: ${({ theme }) => theme.space[1]};
   margin: 0;
-  color: ${({ theme }) => theme.auth.color.error};
-  font-size: ${({ theme }) => theme.auth.font.caption};
+  color: ${({ theme }) => theme.rd.color.danger};
+  ${rdText('c1Medium')}
   word-break: keep-all;
   overflow-wrap: anywhere;
-
-  img {
-    flex-shrink: 0;
-    margin-top: 1px;
-  }
 `
 
 export default function FieldError({ id, children }) {
@@ -22,7 +15,6 @@ export default function FieldError({ id, children }) {
 
   return (
     <Message id={id} role="alert">
-      <img src={alertIcon} width="16" height="16" alt="" />
       {children}
     </Message>
   )

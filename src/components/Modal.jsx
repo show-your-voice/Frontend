@@ -1,55 +1,49 @@
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import styled from 'styled-components'
+import { rdText } from '../styles/theme.js'
 
+// 피그마 04 Feedback · Dialog: 폭 400px, 안쪽 여백 32px, 거의 불투명한 흰 글래스 패널.
 const Dialog = styled.dialog`
-  width: calc(100% - ${({ theme }) => theme.space[8]});
-  max-width: ${({ theme }) => theme.report.modal.width};
-  max-height: calc(100dvh - ${({ theme }) => theme.space[8]});
+  width: calc(100% - ${({ theme }) => theme.rd.space.xl});
+  max-width: 400px;
+  max-height: calc(100dvh - ${({ theme }) => theme.rd.space.xl});
   margin: auto;
-  padding: ${({ theme }) => theme.report.modal.padding};
-  padding-bottom: ${({ theme }) => theme.report.modal.paddingBottom};
+  padding: ${({ theme }) => theme.rd.space.xl};
   overflow-y: auto;
-  border: 0;
-  border-radius: ${({ theme }) => theme.report.modal.radius};
-  background: ${({ theme }) => theme.report.color.surface};
-  color: ${({ theme }) => theme.report.color.title};
-  font-family: ${({ theme }) => theme.report.font.family};
-  line-height: ${({ theme }) => theme.report.font.lineHeight};
+  border: 1px solid ${({ theme }) => theme.rd.color.borderGlass};
+  border-radius: 24px;
+  background: ${({ theme }) => theme.rd.color.glassStrong};
+  box-shadow: ${({ theme }) => theme.rd.shadow.panel}, ${({ theme }) => theme.rd.shadow.highlight};
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  font-family: ${({ theme }) => theme.rd.font.family};
+  ${rdText('b2')}
   color-scheme: light;
 
   &::backdrop {
-    background: ${({ theme }) => theme.report.modal.color.backdrop};
+    background: ${({ theme }) => theme.rd.color.overlay};
+    backdrop-filter: blur(2px);
   }
 
-  @media (max-width: ${({ theme }) => theme.report.detail.compactBreakpoint}) {
-    padding: ${({ theme }) => theme.space[6]};
-    border-radius: ${({ theme }) => theme.report.radius.card};
+  @media (max-width: 480px) {
+    padding: ${({ theme }) => theme.rd.space.lg};
   }
 `
 
 const Title = styled.h2`
   margin: 0;
-  font-size: ${({ theme }) => theme.report.font.heading};
-  font-weight: 600;
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  ${rdText('h3')}
   word-break: keep-all;
   overflow-wrap: anywhere;
-
-  @media (max-width: ${({ theme }) => theme.report.detail.compactBreakpoint}) {
-    font-size: ${({ theme }) => theme.report.font.body};
-  }
 `
 
 const Description = styled.p`
-  margin: ${({ theme }) => theme.space[3]} 0 0;
-  color: ${({ theme }) => theme.report.color.body};
-  font-size: ${({ theme }) => theme.report.font.small};
+  margin: 4px 0 0;
+  color: ${({ theme }) => theme.rd.color.textSecondary};
+  ${rdText('b2')}
   word-break: keep-all;
   overflow-wrap: anywhere;
-
-  @media (max-width: ${({ theme }) => theme.report.detail.compactBreakpoint}) {
-    font-size: ${({ theme }) => theme.report.font.mobileBody};
-  }
 `
 
 export default function Modal({ title, description, onClose, children, className, initialFocusRef }) {

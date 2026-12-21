@@ -1,25 +1,37 @@
 import styled from 'styled-components'
+import { rdText } from '../styles/theme.js'
+import receivedDot from '../assets/redesign/shared/status-dot-received.svg'
+import inProgressDot from '../assets/redesign/shared/status-dot-progress.svg'
+import completedDot from '../assets/redesign/shared/status-dot-done.svg'
 
+const dots = { received: receivedDot, inProgress: inProgressDot, completed: completedDot }
+
+// 피그마 02 Actions · Status Badge: 26px 알약형, 왼쪽 6px 점과 12px 글자. large는 상세 화면용으로 한 단계 크게 보인다.
 const Badge = styled.span`
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  padding: ${({ theme, $large }) => $large ? theme.report.detail.badgePadding : theme.space[1]}
-    ${({ theme, $large }) => $large ? theme.space[4] : '10px'};
-  border-radius: ${({ theme }) => theme.radius.full};
-  background: ${({ theme, $tone }) => theme.report.color.status[$tone].background};
-  color: ${({ theme, $tone }) => theme.report.color.status[$tone].text};
-  font-size: ${({ $large }) => $large ? '18px' : '13px'};
-  font-weight: 500;
-  line-height: ${({ theme }) => theme.report.font.lineHeight};
+  justify-content: center;
+  gap: 6px;
+  height: ${({ $large }) => $large ? '30px' : '26px'};
+  padding: ${({ $large }) => $large ? '0 14px 0 12px' : '0 12px 0 10px'};
+  border-radius: ${({ theme }) => theme.rd.radius.full};
+  background: ${({ theme, $tone }) => theme.rd.color.status[$tone]?.background ?? theme.rd.color.inset};
+  color: ${({ theme, $tone }) => theme.rd.color.status[$tone]?.text ?? theme.rd.color.textSecondary};
+  font-family: ${({ theme }) => theme.rd.font.family};
+  ${({ $large }) => rdText($large ? 'b2Medium' : 'c1Medium')}
   white-space: nowrap;
 
-  @media (max-width: ${({ theme }) => theme.report.layout.mobileBreakpoint}) {
-    padding-inline: ${({ theme, $large }) => $large ? theme.space[4] : theme.space[3]};
-    font-size: ${({ theme, $large }) => $large ? theme.report.font.small : theme.report.font.mobileSmall};
-  }
+  img { flex-shrink: 0; }
 `
 
 export default function StatusBadge({ children, tone, large = false }) {
-  return <Badge $tone={tone} $large={large}>{children}</Badge>
+  const dot = dots[tone]
+
+  return (
+    <Badge $tone={tone} $large={large}>
+      {dot && <img src={dot} width="6" height="6" alt="" />}
+      {children}
+    </Badge>
+  )
 }
