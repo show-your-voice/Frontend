@@ -3,94 +3,133 @@ import styled from 'styled-components'
 import { request } from '../../api/client.js'
 import Button from '../../components/Button.jsx'
 import Modal from '../../components/Modal.jsx'
+import OutlineButton from '../../components/OutlineButton.jsx'
 import PageIntro from '../../components/PageIntro.jsx'
+import { rdText } from '../../styles/theme.js'
 import { fetchManagers, fetchRooms } from '../reports/reportApi.js'
 import { REPORT_CATEGORY_CODES } from '../reports/reportFormValidation.js'
+import { Content, GlassPanel, Page, StateMessage } from './ManagerPageLayout.jsx'
 
 const rulesPath = '/api/assignment-rules'
 const categories = Object.entries(REPORT_CATEGORY_CODES)
 const categoryLabels = Object.fromEntries(categories.map(([label, code]) => [code, label]))
 
-const Page = styled.main`
-  min-height: calc(100dvh - 64px);
-  padding: ${({ theme }) => theme.space[16]} ${({ theme }) => theme.manager.layout.pageInset};
-  background: ${({ theme }) => theme.manager.color.background};
-  color: ${({ theme }) => theme.manager.color.body};
-  font-family: ${({ theme }) => theme.report.font.family};
-
-  @media (max-width: ${({ theme }) => theme.manager.layout.mobileBreakpoint}) {
-    padding: ${({ theme }) => theme.space[8]} ${({ theme }) => theme.space[4]};
-  }
-`
-
-const Content = styled.div`
-  max-width: ${({ theme }) => theme.manager.layout.maxWidth};
-  margin-inline: auto;
-  display: grid;
-  gap: ${({ theme }) => theme.space[6]};
-`
-
 const Toolbar = styled.div`
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: ${({ theme }) => theme.space[4]};
+  gap: ${({ theme }) => theme.rd.space.md};
 `
 
-const Surface = styled.section`
-  overflow: hidden;
-  border-radius: ${({ theme }) => theme.radius.lg};
-  background: ${({ theme }) => theme.manager.color.surface};
+// 피그마 프레임은 없지만 R-08 담당자 표와 같은 글래스 패널·행 규칙(경계선 1px, 여백 16px 24px)을 따른다.
+const RuleList = styled.ul`
+  margin: 0;
+  padding: 0;
+  list-style: none;
 
-  > p { padding: ${({ theme }) => theme.space[6]}; margin: 0; }
-  ul { list-style: none; margin: 0; padding: 0; }
   li {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
     align-items: center;
-    gap: ${({ theme }) => theme.space[3]};
-    padding: ${({ theme }) => theme.space[4]} ${({ theme }) => theme.space[6]};
+    gap: ${({ theme }) => theme.rd.space.sm};
+    padding: ${({ theme }) => theme.rd.space.md} ${({ theme }) => theme.rd.space.lg};
+    ${rdText('b1')}
     overflow-wrap: anywhere;
   }
-  li + li { border-top: 1px solid ${({ theme }) => theme.manager.color.border}; }
-  small { display: block; color: ${({ theme }) => theme.manager.color.muted}; }
-  strong { font-weight: 600; }
-  @media (max-width: ${({ theme }) => theme.manager.layout.mobileBreakpoint}) {
-    li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  li + li { border-top: 1px solid ${({ theme }) => theme.rd.color.border}; }
+
+  small {
+    display: block;
+    margin-bottom: 2px;
+    color: ${({ theme }) => theme.rd.color.textSecondary};
+    ${rdText('c1Medium')}
+  }
+
+  strong { ${rdText('b1Medium')} }
+
+  @media (max-width: 640px) {
+    li { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: ${({ theme }) => theme.rd.space.md}; }
     li > :first-child { grid-column: 1 / -1; }
     li > :last-child { grid-column: 1 / -1; }
   }
+`
+
+const PanelNotice = styled.p`
+  margin: 0;
+  padding: ${({ theme }) => theme.rd.space.md} ${({ theme }) => theme.rd.space.lg};
+  border-bottom: 1px solid ${({ theme }) => theme.rd.color.border};
+  background: ${({ theme }) => theme.rd.color.brandSoft};
+  color: ${({ theme }) => theme.rd.color.textSecondary};
+  ${rdText('b2')}
+`
+
+const Notice = styled.div`
+  ${rdText('b2Medium')}
+
+  &[hidden] { display: none; }
 `
 
 const Actions = styled.div`
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: ${({ theme }) => theme.space[2]};
-
-  button { min-height: 44px; }
+  gap: ${({ theme }) => theme.rd.space.xs};
 `
 
+// 입력 항목이 있는 대화상자라 확인용 Dialog(400px)보다 조금 넓게 쓴다.
+const RuleModal = styled(Modal)`
+  max-width: 480px;
+`
+
+// 선택 상자는 피그마 03 Inputs · Input과 같은 52px 프로스트 입력칸 모양을 따른다.
 const Form = styled.form`
   display: grid;
-  gap: ${({ theme }) => theme.space[4]};
-  margin-top: ${({ theme }) => theme.space[5]};
+  gap: ${({ theme }) => theme.rd.space.md};
+  margin-top: ${({ theme }) => theme.rd.space.lg};
 
-  label { display: grid; gap: ${({ theme }) => theme.space[1]}; }
+  label {
+    display: grid;
+    gap: ${({ theme }) => theme.rd.space.xs};
+    color: ${({ theme }) => theme.rd.color.textPrimary};
+    ${rdText('b2Medium')}
+  }
+
   select {
     width: 100%;
     min-width: 0;
-    min-height: ${({ theme }) => theme.auth.layout.fieldHeight};
-    padding-inline: ${({ theme }) => theme.space[3]};
-    border: 1px solid ${({ theme }) => theme.manager.color.muted};
-    border-radius: ${({ theme }) => theme.radius.md};
-    color: inherit;
-    background: ${({ theme }) => theme.manager.color.surface};
-    font: inherit;
+    height: 52px;
+    padding: 0 22px;
+    border: 1.2px solid ${({ theme }) => theme.rd.color.border};
+    border-radius: ${({ theme }) => theme.rd.radius.full};
+    background: ${({ theme }) => theme.rd.color.input};
+    box-shadow: 0 4px 14px #3333801a, ${({ theme }) => theme.rd.shadow.highlight};
+    color: ${({ theme }) => theme.rd.color.textPrimary};
+    font-family: inherit;
+    ${rdText('b1')}
   }
-  select:focus-visible { outline: 2px solid ${({ theme }) => theme.report.color.focus}; }
-  p { margin: 0; }
+
+  select:focus-visible {
+    border-color: ${({ theme }) => theme.rd.color.borderFocus};
+    outline: 2px solid ${({ theme }) => theme.rd.color.borderFocus};
+    outline-offset: 1px;
+  }
+
+  select:disabled { opacity: 0.45; }
+
+  p {
+    margin: 0;
+    color: ${({ theme }) => theme.rd.color.textSecondary};
+    ${rdText('b2')}
+  }
+
+  p[role='alert'] {
+    color: ${({ theme }) => theme.rd.color.danger};
+    ${rdText('c1Medium')}
+  }
+
+  ${Actions} { margin-top: ${({ theme }) => theme.rd.space.xs}; }
 `
 
 function RuleDialog({ mode, rule, rooms, managers, onClose, onSaved }) {
@@ -128,7 +167,7 @@ function RuleDialog({ mode, rule, rooms, managers, onClose, onSaved }) {
   }
 
   return (
-    <Modal
+    <RuleModal
       title={creating ? '담당 규칙 등록' : deleting ? '담당 규칙 삭제' : '담당 규칙 수정'}
       description={rule && `${rule.placeName} · ${rule.roomName} / ${categoryLabels[rule.category] ?? rule.category}`}
       onClose={() => { if (!busy) onClose(Boolean(error)) }}
@@ -161,11 +200,11 @@ function RuleDialog({ mode, rule, rooms, managers, onClose, onSaved }) {
         ) : <p>삭제하면 이 조합으로 접수되는 새 신고는 담당자가 미지정돼요.</p>}
         {error && <p role="alert">{error}</p>}
         <Actions>
-          <Button size="small" variant="secondary" ref={cancelRef} onClick={() => onClose(Boolean(error))} disabled={busy}>취소</Button>
-          <Button type="submit" size="small" disabled={busy}>{busy ? '처리 중…' : verb}</Button>
+          <Button size="medium" variant="secondary" ref={cancelRef} onClick={() => onClose(Boolean(error))} disabled={busy}>취소</Button>
+          <Button type="submit" size="medium" variant={deleting ? 'danger' : 'primary'} disabled={busy}>{busy ? '처리 중…' : verb}</Button>
         </Actions>
       </Form>
-    </Modal>
+    </RuleModal>
   )
 }
 
@@ -207,13 +246,25 @@ export default function AssignmentRulesPage() {
             <Button size="medium" onClick={() => openDialog('create')} disabled={!data.rooms.length || !data.managers.length}>규칙 등록</Button>
           )}
         </Toolbar>
-        <div role="status" hidden={!notice && Boolean(data)}>{notice || (!data && '담당 규칙을 불러오는 중이에요.')}</div>
-        {data?.error && <div role="alert"><p>{data.error}</p><Button size="small" onClick={() => setAttempt((current) => current + 1)}>다시 시도</Button></div>}
+        <Notice role="status" hidden={!notice}>{notice}</Notice>
+        {!data && (
+          <GlassPanel>
+            <StateMessage role="status"><p>담당 규칙을 불러오는 중이에요.</p></StateMessage>
+          </GlassPanel>
+        )}
+        {data?.error && (
+          <GlassPanel>
+            <StateMessage role="alert">
+              <p>{data.error}</p>
+              <OutlineButton onClick={() => setAttempt((current) => current + 1)}>다시 시도</OutlineButton>
+            </StateMessage>
+          </GlassPanel>
+        )}
         {data?.rules && (
-          <Surface aria-label="담당 규칙 목록">
-            {(!data.rooms.length || !data.managers.length) && <p>규칙을 등록하려면 선택할 실과 선생님 계정이 필요해요.</p>}
-            {data.rules.length === 0 ? <p>등록된 담당 규칙이 없어요.</p> : (
-              <ul>
+          <GlassPanel aria-label="담당 규칙 목록">
+            {(!data.rooms.length || !data.managers.length) && <PanelNotice>규칙을 등록하려면 선택할 실과 선생님 계정이 필요해요.</PanelNotice>}
+            {data.rules.length === 0 ? <StateMessage><p>등록된 담당 규칙이 없어요.</p></StateMessage> : (
+              <RuleList>
                 {data.rules.map((rule) => (
                   <li key={`${rule.roomId}-${rule.category}`}>
                     <span><small>{rule.placeName}</small><strong>{rule.roomName}</strong></span>
@@ -221,13 +272,13 @@ export default function AssignmentRulesPage() {
                     <span><small>담당 선생님</small>{rule.teacherName}</span>
                     <Actions>
                       <Button size="small" variant="secondary" onClick={() => openDialog('edit', rule)} disabled={!data.managers.length}>수정</Button>
-                      <Button size="small" variant="text" onClick={() => openDialog('delete', rule)}>삭제</Button>
+                      <Button size="small" variant="ghost" onClick={() => openDialog('delete', rule)}>삭제</Button>
                     </Actions>
                   </li>
                 ))}
-              </ul>
+              </RuleList>
             )}
-          </Surface>
+          </GlassPanel>
         )}
         {dialog && data?.rules && (
           <RuleDialog {...dialog} rooms={data.rooms} managers={data.managers} onClose={closeDialog} onSaved={() => {

@@ -1,33 +1,28 @@
 import styled from 'styled-components'
+import { rdText } from '../styles/theme.js'
 
+// 피그마 R-08 Title: 밤하늘 배경 위에 흰색 H1 제목과 14px 설명을 8px 간격으로 놓는다.
 const Intro = styled.header`
   display: grid;
-  gap: ${({ theme }) => theme.space[2]};
+  gap: ${({ theme }) => theme.rd.space.xs};
+  color: ${({ theme }) => theme.rd.color.textOnScene};
+  font-family: ${({ theme }) => theme.rd.font.family};
   word-break: keep-all;
   overflow-wrap: anywhere;
 `
 
 const Heading = styled.h1`
   margin: 0;
-  color: ${({ theme }) => theme.manager.color.title};
-  font-size: ${({ theme }) => theme.manager.font.heading};
-  font-weight: 600;
-  line-height: ${({ theme }) => theme.manager.font.headingLineHeight};
+  ${rdText('h1')}
 
-  @media (max-width: ${({ theme }) => theme.manager.layout.mobileBreakpoint}) {
-    font-size: ${({ theme }) => theme.manager.font.mobileHeading};
+  @media (max-width: 640px) {
+    ${rdText('h2')}
   }
 `
 
 const Description = styled.p`
   margin: 0;
-  color: ${({ theme }) => theme.manager.color.muted};
-  font-size: ${({ theme }) => theme.manager.font.body};
-  line-height: ${({ theme }) => theme.manager.font.lineHeight};
-
-  @media (max-width: ${({ theme }) => theme.manager.layout.mobileBreakpoint}) {
-    font-size: ${({ theme }) => theme.manager.font.mobileBody};
-  }
+  ${rdText('b2')}
 `
 
 export default function PageIntro({ title, description, headingId }) {

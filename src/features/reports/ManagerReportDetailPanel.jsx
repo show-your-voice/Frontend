@@ -1,46 +1,22 @@
-import { useEffect, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import styled from 'styled-components'
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import OutlineButton from '../../components/OutlineButton.jsx'
+import Toast from '../../components/Toast.jsx'
 import ReportCoAssigneeModal from './ReportCoAssigneeModal.jsx'
 import ReportDetail from './ReportDetail.jsx'
 import ReportStatusControl from './ReportStatusControl.jsx'
 import { changeReportStatus, deleteReport, fetchReportDetail } from './reportApi.js'
+import { DetailState, DetailSurface } from './reportStyles.js'
 
-const Page = styled.main`
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  min-height: calc(100dvh - 64px);
-  background: ${({ theme }) => theme.report.color.surface};
-  font-family: ${({ theme }) => theme.report.font.family};
-  color-scheme: light;
-`
-
-const StatePanel = styled.section`
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: ${({ theme }) => theme.space[4]};
-  width: 100%;
-  max-width: ${({ theme }) => theme.report.detail.width};
-  min-height: calc(100dvh - 64px);
-  padding: ${({ theme }) => theme.space[6]};
-  color: ${({ theme }) => theme.report.color.muted};
-  text-align: center;
-
-  p { margin: 0; line-height: ${({ theme }) => theme.report.font.lineHeight}; }
-`
-
-export default function ManagerReportDetailPage() {
+// 피그마 R-09: 지도 오른쪽 패널에 관리자용 신고 상세(처리 상태 변경·공동 담당자 추가·삭제)를 띄운다.
+export default function ManagerReportDetailPanel({ reportId, listLocation, onLoad }) {
   const navigate = useNavigate()
-  const { search } = useLocation()
-  const { reportId } = useParams()
-  const listLocation = { pathname: '/manager/reports', search }
   const [requestVersion, setRequestVersion] = useState(0)
   const requestKey = `${reportId}:${requestVersion}`
   const [requestState, setRequestState] = useState({ key: '', report: null, errorMessage: '' })
   const [isCoAssigneeModalOpen, setIsCoAssigneeModalOpen] = useState(false)
+  const [toastMessage, setToastMessage] = useState('')
+  const closeToast = useCallback(() => setToastMessage(''), [])
   const isLoading = requestState.key !== requestKey
   const report = isLoading ? null : requestState.report
   const errorMessage = isLoading ? '' : requestState.errorMessage
@@ -50,7 +26,10 @@ export default function ManagerReportDetailPage() {
 
     fetchReportDetail(reportId)
       .then((nextReport) => {
-        if (!ignore) setRequestState({ key: requestKey, report: nextReport, errorMessage: '' })
+        if (ignore) return
+        setRequestState({ key: requestKey, report: nextReport, errorMessage: '' })
+        // 상세를 열면 지도도 해당 장소로 옮기고 실을 강조한다.
+        onLoad?.(nextReport)
       })
       .catch((error) => {
         if (!ignore) {
@@ -67,7 +46,7 @@ export default function ManagerReportDetailPage() {
     return () => {
       ignore = true
     }
-  }, [reportId, requestKey])
+  }, [onLoad, reportId, requestKey])
 
   function retryReport() {
     setRequestVersion((version) => version + 1)
@@ -75,7 +54,7 @@ export default function ManagerReportDetailPage() {
 
   async function deleteAndReturnToList(id) {
     await deleteReport(id)
-    navigate(listLocation, { replace: true })
+    navigate(listLocation, { replace: true, state: { toast: '게시물이 삭제됐어요' } })
   }
 
   async function saveStatus(status) {
@@ -91,36 +70,38 @@ export default function ManagerReportDetailPage() {
 
   if (isLoading) {
     return (
-      <Page>
-        <StatePanel role="status" aria-live="polite">
+      <DetailSurface>
+        <DetailState role="status" aria-live="polite">
           <p>신고 상세를 불러오는 중이에요.</p>
-        </StatePanel>
-      </Page>
+        </DetailState>
+      </DetailSurface>
     )
   }
 
   if (errorMessage || !report) {
     return (
-      <Page>
-        <StatePanel role="alert">
+      <DetailSurface>
+        <DetailState role="alert">
           <p>{errorMessage || '신고 상세를 찾지 못했어요.'}</p>
           <OutlineButton onClick={retryReport}>다시 시도</OutlineButton>
           <OutlineButton onClick={() => navigate(listLocation)}>목록으로</OutlineButton>
-        </StatePanel>
-      </Page>
+        </DetailState>
+      </DetailSurface>
     )
   }
 
   return (
-    <Page>
-      <ReportDetail
-        key={report.id}
-        report={report}
-        statusControls={report.canChangeStatus && <ReportStatusControl currentStatus={report.status.code} onChange={saveStatus} />}
-        onBack={() => navigate(listLocation)}
-        onDelete={deleteAndReturnToList}
-        onAddCoAssignee={() => setIsCoAssigneeModalOpen(true)}
-      />
+    <>
+      <DetailSurface>
+        <ReportDetail
+          key={report.id}
+          report={report}
+          statusControls={report.canChangeStatus && <ReportStatusControl currentStatus={report.status.code} onChange={saveStatus} />}
+          onBack={() => navigate(listLocation)}
+          onDelete={deleteAndReturnToList}
+          onAddCoAssignee={() => setIsCoAssigneeModalOpen(true)}
+        />
+      </DetailSurface>
       {isCoAssigneeModalOpen && (
         <ReportCoAssigneeModal
           report={report}
@@ -128,9 +109,11 @@ export default function ManagerReportDetailPage() {
           onAdded={({ coAssignees, canChangeStatus }) => {
             updateReport({ coAssignees, canChangeStatus })
             setIsCoAssigneeModalOpen(false)
+            setToastMessage('공동 담당자가 추가됐어요')
           }}
         />
       )}
-    </Page>
+      {toastMessage && <Toast message={toastMessage} onClose={closeToast} />}
+    </>
   )
 }

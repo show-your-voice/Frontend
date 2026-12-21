@@ -1,67 +1,43 @@
 import styled from 'styled-components'
+import { rdText } from '../../styles/theme.js'
+import { GlassPanel } from './ManagerPageLayout.jsx'
 import ManagerTableRow from './ManagerTableRow.jsx'
 
-const Surface = styled.div`
-  overflow: hidden;
-  border-radius: ${({ theme }) => theme.manager.layout.radius};
-  background: ${({ theme }) => theme.manager.color.surface};
-
-  @media (max-width: ${({ theme }) => theme.manager.layout.mobileBreakpoint}) {
-    border-radius: ${({ theme }) => theme.radius.lg};
-  }
-`
-
+// 피그마 05 Data · Table Row(Type=Header): 높이 40px, 연한 브랜드 배경에 14px 보조 글자.
 const Table = styled.table`
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  color: ${({ theme }) => theme.manager.color.body};
-  font-size: ${({ theme }) => theme.manager.font.body};
-  line-height: ${({ theme }) => theme.manager.font.lineHeight};
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  ${rdText('b1')}
 
-  col:first-child {
-    width: ${({ theme }) => theme.manager.layout.nameColumn};
-  }
-
-  col:nth-child(2) {
-    width: ${({ theme }) => theme.manager.layout.emailColumn};
-  }
+  col:first-child { width: 15%; }
+  col:nth-child(2) { width: 23.333%; }
 
   thead {
-    background: ${({ theme }) => theme.manager.color.tableHeader};
-    color: ${({ theme }) => theme.manager.color.muted};
-    font-size: ${({ theme }) => theme.manager.font.label};
+    background: ${({ theme }) => theme.rd.color.brandSoft};
+    color: ${({ theme }) => theme.rd.color.textSecondary};
   }
 
   thead th {
-    padding: ${({ theme }) => theme.manager.layout.headerPaddingBlock}
-      ${({ theme }) => theme.manager.layout.cellPaddingInline};
-    font-weight: 500;
+    height: 40px;
+    padding: 10px ${({ theme }) => theme.rd.space.lg};
+    ${rdText('b2Medium')}
     text-align: left;
     word-break: keep-all;
   }
 
-  @media (max-width: ${({ theme }) => theme.manager.layout.tabletBreakpoint}) {
-    col:first-child {
-      width: ${({ theme }) => theme.manager.layout.tabletNameColumn};
-    }
+  @media (max-width: 1280px) {
+    col:first-child { width: 144px; }
+    col:nth-child(2) { width: 32%; }
 
-    col:nth-child(2) {
-      width: ${({ theme }) => theme.manager.layout.tabletEmailColumn};
-    }
-
-    thead th {
-      padding-inline: ${({ theme }) => theme.space[6]};
-    }
+    thead th { padding-inline: ${({ theme }) => theme.rd.space.md}; }
   }
 
-  @media (max-width: ${({ theme }) => theme.manager.layout.mobileBreakpoint}) {
+  @media (max-width: 640px) {
     display: block;
-    font-size: ${({ theme }) => theme.manager.font.mobileBody};
 
-    colgroup {
-      display: none;
-    }
+    colgroup { display: none; }
 
     thead {
       position: absolute;
@@ -72,27 +48,25 @@ const Table = styled.table`
       white-space: nowrap;
     }
 
-    tbody {
-      display: block;
-    }
+    tbody { display: block; }
   }
 `
 
 const EmptyCell = styled.td`
-  padding: ${({ theme }) => theme.space[12]} ${({ theme }) => theme.space[5]};
-  color: ${({ theme }) => theme.manager.color.muted};
+  padding: 48px ${({ theme }) => theme.rd.space.lg};
+  color: ${({ theme }) => theme.rd.color.textSecondary};
   text-align: center;
   word-break: keep-all;
   overflow-wrap: anywhere;
 
-  @media (max-width: ${({ theme }) => theme.manager.layout.mobileBreakpoint}) {
+  @media (max-width: 640px) {
     display: block;
   }
 `
 
 export default function ManagerTable({ managers = [], labelledBy }) {
   return (
-    <Surface>
+    <GlassPanel as="div">
       <Table role="table" aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : '담당자 정보'}>
         <colgroup><col /><col /><col /></colgroup>
         <thead role="rowgroup">
@@ -112,6 +86,6 @@ export default function ManagerTable({ managers = [], labelledBy }) {
           )}
         </tbody>
       </Table>
-    </Surface>
+    </GlassPanel>
   )
 }

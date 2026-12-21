@@ -1,56 +1,66 @@
 import styled, { css } from 'styled-components'
-import alertIcon from '../assets/icons/alert.svg'
+import { rdText } from '../styles/theme.js'
 
 const Field = styled.div`
   display: flex;
   flex-direction: column;
-  gap: ${({ theme }) => theme.auth.layout.fieldGap};
+  gap: ${({ theme }) => theme.rd.space.xs};
   width: 100%;
 `
 
 const Label = styled.label`
-  color: ${({ theme }) => theme.auth.color.textPrimary};
-  font-size: ${({ theme }) => theme.auth.font.label};
-  font-weight: 500;
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  ${rdText('b2Medium')}
 `
 
+// 피그마 03 Inputs · Textarea: 모서리 24px, 안쪽 여백 15px 20px, 높이 74px.
 const multiline = css`
-  height: ${({ theme }) => theme.reportForm.layout.textareaHeight};
-  padding: ${({ theme }) => theme.reportForm.layout.textareaPaddingTop} ${({ theme }) => theme.space[4]};
-  border-width: 1.5px;
-  border-radius: ${({ theme }) => theme.radius.md};
-  line-height: ${({ theme }) => theme.auth.font.lineHeight};
+  height: auto;
+  min-height: 74px;
+  padding: 15px 20px;
+  border-radius: 24px;
   resize: vertical;
 `
 
+// 피그마 03 Inputs · Input: 높이 52px 알약형 프로스트 입력칸. 배경은 흐림 효과가 들어간 반투명 흰색이다.
 const Input = styled.input`
   display: block;
   width: 100%;
-  height: ${({ theme }) => theme.auth.layout.fieldHeight};
-  padding: 0 ${({ theme }) => theme.space[4]};
+  height: 52px;
+  padding: 0 22px;
   border: ${({ theme, $invalid }) =>
-    $invalid ? `1px solid ${theme.auth.color.error}` : `1.5px solid ${theme.auth.color.border}`};
-  border-radius: ${({ theme }) => theme.radius.full};
-  background: ${({ theme, $invalid }) => $invalid ? theme.auth.color.errorSurface : theme.auth.color.surface};
-  color: ${({ theme }) => theme.auth.color.textPrimary};
-  font-size: ${({ theme }) => theme.auth.font.body};
-  letter-spacing: inherit;
+    $invalid ? `1.5px solid ${theme.rd.color.danger}` : '1.2px solid #ffffffbf'};
+  border-radius: ${({ theme }) => theme.rd.radius.full};
+  background: #ffffffd4;
+  backdrop-filter: blur(7px);
+  box-shadow: 0 4px 14px #3333801a, ${({ theme }) => theme.rd.shadow.highlight};
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  font-family: ${({ theme }) => theme.rd.font.family};
+  ${rdText('b1')}
   outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
   &::placeholder {
-    color: ${({ theme }) => theme.auth.color.textTertiary};
+    color: ${({ theme }) => theme.rd.color.textSecondary};
     opacity: 1;
   }
 
   &:focus {
-    border-color: ${({ theme, $invalid }) => $invalid ? theme.auth.color.error : theme.auth.color.brand};
+    border: 1.5px solid ${({ theme, $invalid }) => $invalid ? theme.rd.color.danger : theme.rd.color.borderFocus};
+    box-shadow: 0 0 0 3px #6e73f02e, 0 4px 14px #3333801a, ${({ theme }) => theme.rd.shadow.highlight};
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
 
   /* 인증을 마친 이메일처럼 더 고칠 수 없는 값은 테두리 없이 흐리게 보인다. */
   &:read-only {
     border-color: transparent;
-    background: ${({ theme }) => theme.auth.color.locked};
-    color: ${({ theme }) => theme.auth.color.textTertiary};
+    background: ${({ theme }) => theme.rd.color.inset};
+    box-shadow: none;
+    color: ${({ theme }) => theme.rd.color.textSecondary};
   }
 
   ${({ $multiline }) => $multiline && multiline}
@@ -61,20 +71,12 @@ const Control = styled.div`
 `
 
 const Helper = styled.p`
-  display: flex;
-  align-items: flex-start;
-  gap: ${({ theme }) => theme.space[1]};
   margin: 0;
   color: ${({ theme, $invalid, $success }) =>
-    $invalid ? theme.auth.color.error : $success ? theme.auth.color.success : theme.auth.color.textTertiary};
-  font-size: ${({ theme }) => theme.auth.font.caption};
+    $invalid ? theme.rd.color.danger : $success ? 'var(--rd-status-done-fg)' : theme.rd.color.textSecondary};
+  ${rdText('c1Medium')}
   word-break: keep-all;
   overflow-wrap: anywhere;
-
-  img {
-    flex-shrink: 0;
-    margin-top: 1px;
-  }
 `
 
 // invalid는 메시지 없이 오류 테두리만 보여야 할 때 쓴다. success는 안내 문구를 완료 색으로 보인다.
@@ -109,7 +111,6 @@ export default function TextField({
       </Control>
       {message && (
         <Helper id={messageId} $invalid={Boolean(error)} $success={success}>
-          {error && <img src={alertIcon} width="16" height="16" alt="" />}
           {message}
         </Helper>
       )}
