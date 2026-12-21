@@ -1,21 +1,27 @@
 import styled from 'styled-components'
 import StatusBadge from '../../components/StatusBadge.jsx'
+import { rdText } from '../../styles/theme.js'
 
+// 사이드 패널의 신고 한 건(시안 Report Item).
 const Card = styled.article`
   position: relative;
+  display: grid;
+  gap: 6px;
   min-width: 0;
-  padding: ${({ theme }) => theme.space[4]} ${({ theme }) => theme.space[5]};
-  border: 1.5px solid #f4cdde;
-  border-radius: 16px;
-  background: ${({ theme }) => theme.report.color.surface};
+  padding: ${({ theme }) => theme.rd.space.md};
+  border: 1px solid ${({ theme }) => theme.rd.color.border};
+  border-radius: ${({ theme }) => theme.rd.radius.md};
+  background: ${({ theme }) => theme.rd.color.solid};
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
-  &:has(:focus-visible) {
-    outline: 2px solid ${({ theme }) => theme.report.color.focus};
-    outline-offset: 3px;
+  &:has(button:hover) {
+    border-color: ${({ theme }) => theme.rd.color.borderStrong};
+    box-shadow: ${({ theme }) => theme.rd.shadow.panel};
   }
 
-  @media (max-width: ${({ theme }) => theme.report.layout.mobileBreakpoint}) {
-    padding: ${({ theme }) => theme.space[5]};
+  &:has(:focus-visible) {
+    outline: 2px solid ${({ theme }) => theme.rd.color.borderFocus};
+    outline-offset: 2px;
   }
 `
 
@@ -37,7 +43,7 @@ const OpenButton = styled.button`
     position: absolute;
     inset: 0;
     content: '';
-    border-radius: ${({ theme }) => theme.report.radius.card};
+    border-radius: ${({ theme }) => theme.rd.radius.md};
   }
 
   &:focus-visible { outline: none; }
@@ -47,51 +53,39 @@ const CardHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: ${({ theme }) => theme.space[3]};
-  margin-bottom: ${({ theme }) => theme.space[2]};
+  gap: ${({ theme }) => theme.rd.space.xs};
 `
 
 const Title = styled.h2`
+  flex: 1;
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  color: ${({ theme }) => theme.report.color.title};
-  font-size: 16px;
-  font-weight: 500;
-  line-height: ${({ theme }) => theme.report.font.lineHeight};
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  ${rdText('b1Medium')}
   text-overflow: ellipsis;
   white-space: nowrap;
-
-  @media (max-width: ${({ theme }) => theme.report.layout.mobileBreakpoint}) {
-    font-size: 16px;
-  }
 `
 
 const Description = styled.p`
-  margin: 0 0 ${({ theme }) => theme.space[2]};
+  margin: 0;
   overflow: hidden;
-  color: ${({ theme }) => theme.report.color.body};
-  font-size: 14px;
-  line-height: ${({ theme }) => theme.report.font.lineHeight};
+  color: ${({ theme }) => theme.rd.color.textSecondary};
+  ${rdText('b2')}
   text-overflow: ellipsis;
   white-space: nowrap;
-
-  @media (max-width: ${({ theme }) => theme.report.layout.mobileBreakpoint}) {
-    font-size: 14px;
-  }
 `
 
 const Metadata = styled.ul`
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: ${({ theme }) => theme.space[1]} 0;
+  gap: 2px 0;
   margin: 0;
   padding: 0;
   list-style: none;
-  color: ${({ theme }) => theme.report.color.muted};
-  font-size: 13px;
-  line-height: ${({ theme }) => theme.report.font.lineHeight};
+  color: ${({ theme }) => theme.rd.color.textSecondary};
+  ${rdText('c1')}
 
   li {
     min-width: 0;
@@ -100,12 +94,10 @@ const Metadata = styled.ul`
 
   li + li::before {
     content: '·';
-    margin-inline: ${({ theme }) => theme.space[3]};
+    margin-inline: 4px;
   }
 
   @media (max-width: ${({ theme }) => theme.report.layout.mobileBreakpoint}) {
-    font-size: 13px;
-
     li:last-child {
       flex-basis: 100%;
     }

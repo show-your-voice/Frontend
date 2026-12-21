@@ -1,29 +1,28 @@
 import { useState } from 'react'
 import styled from 'styled-components'
 
+// 피그마 Content Card · Photos: 84px 정사각 썸네일을 12px 간격으로 나열한다.
 const Gallery = styled.ul`
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: ${({ theme }) => theme.space[3]};
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${({ theme }) => theme.rd.space.sm};
   margin: 0;
   padding: 0;
   list-style: none;
-
-  @media (max-width: ${({ theme }) => theme.report.detail.compactBreakpoint}) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 `
 
 const Photo = styled.li`
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 4 / 3;
-  min-width: 0;
+  width: 84px;
+  height: 84px;
   overflow: hidden;
-  border-radius: ${({ theme }) => theme.report.radius.card};
-  background: ${({ theme }) => theme.report.color.detailSurface};
-  color: ${({ theme }) => theme.report.color.body};
+  border: 1px solid #ffffffcc;
+  border-radius: ${({ theme }) => theme.rd.radius.md};
+  background: #ffffffb3;
+  box-shadow: ${({ theme }) => theme.rd.shadow.highlight};
+  color: ${({ theme }) => theme.rd.color.textSecondary};
 
   img {
     width: 100%;
@@ -32,8 +31,8 @@ const Photo = styled.li`
   }
 
   svg {
-    width: ${({ theme }) => theme.report.detail.imageIconSize};
-    height: ${({ theme }) => theme.report.detail.imageIconSize};
+    width: 24px;
+    height: 24px;
   }
 `
 

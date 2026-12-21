@@ -1,148 +1,84 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import styled from 'styled-components'
 import Modal from '../../components/Modal.jsx'
+import OutlineButton from '../../components/OutlineButton.jsx'
+import TextField from '../../components/TextField.jsx'
+import { rdText } from '../../styles/theme.js'
+import pinIcon from '../../assets/redesign/reports/icon-pin.svg'
 import { addReportCoAssignee, fetchManagers } from './reportApi.js'
+import { DialogActions, DialogButton, DialogError, MaskIcon } from './reportStyles.js'
 
+// 피그마 Dialog · 공동 담당자 추가: 폭 440px, 안쪽 여백 28px, 항목 간격 12px.
 const CoAssigneeModal = styled(Modal)`
-  position: relative;
-  max-width: ${({ theme }) => theme.report.coAssignee.width};
-  padding: ${({ theme }) => theme.report.coAssignee.padding};
+  max-width: 440px;
+  padding: 28px;
 
-  > h2 { font-size: ${({ theme }) => theme.report.coAssignee.titleSize}; }
-  > p { font-size: ${({ theme }) => theme.report.coAssignee.descriptionSize}; }
+  > p { ${rdText('c1')} }
 
-  @media (max-width: ${({ theme }) => theme.report.detail.compactBreakpoint}) {
-    padding: ${({ theme }) => theme.space[6]};
-
-    > h2 { font-size: ${({ theme }) => theme.report.font.body}; }
-    > p { font-size: ${({ theme }) => theme.report.coAssignee.mobileTextSize}; }
+  @media (max-width: 480px) {
+    padding: 20px;
   }
 `
 
 const ModalForm = styled.form`
-  margin: 0;
-`
-
-const CloseButton = styled.button`
-  position: absolute;
-  top: ${({ theme }) => theme.space[6]};
-  right: ${({ theme }) => theme.space[6]};
   display: grid;
-  width: ${({ theme }) => theme.report.coAssignee.closeSize};
-  height: ${({ theme }) => theme.report.coAssignee.closeSize};
-  padding: ${({ theme }) => theme.space[2]};
-  border: 0;
-  border-radius: ${({ theme }) => theme.radius.full};
-  background: transparent;
-  color: ${({ theme }) => theme.report.color.body};
-  cursor: pointer;
+  gap: ${({ theme }) => theme.rd.space.sm};
+  margin: ${({ theme }) => theme.rd.space.sm} 0 0;
 
-  svg { width: 100%; height: 100%; }
-  &:hover { background: ${({ theme }) => theme.report.color.hover}; }
-  &:active { background: ${({ theme }) => theme.report.color.detailSurface}; }
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.report.color.focus};
-    outline-offset: 2px;
-  }
-
-  @media (max-width: ${({ theme }) => theme.report.detail.compactBreakpoint}) {
-    top: ${({ theme }) => theme.space[4]};
-    right: ${({ theme }) => theme.space[4]};
-  }
-`
-
-const SearchField = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.space[2]};
-  margin-top: ${({ theme }) => theme.space[8]};
-
-  label {
-    color: ${({ theme }) => theme.report.color.title};
-    font-size: ${({ theme }) => theme.report.coAssignee.labelSize};
-    font-weight: 600;
-  }
-`
-
-const SearchInput = styled.input`
-  width: 100%;
-  height: ${({ theme }) => theme.report.coAssignee.searchHeight};
-  padding: 0 ${({ theme }) => theme.space[6]};
-  border: 2px solid ${({ theme }) => theme.report.color.focus};
-  border-radius: ${({ theme }) => theme.radius.full};
-  background: ${({ theme }) => theme.report.color.surface};
-  color: ${({ theme }) => theme.report.color.title};
-  font: inherit;
-  font-size: ${({ theme }) => theme.report.font.body};
-  outline: none;
-
-  &::placeholder { color: ${({ theme }) => theme.report.color.muted}; }
-  &:focus-visible {
-    box-shadow: 0 0 0 3px ${({ theme }) => theme.report.color.detailSurface};
-  }
-  &:disabled { cursor: wait; opacity: 0.72; }
-
-  @media (max-width: ${({ theme }) => theme.report.detail.compactBreakpoint}) {
-    height: ${({ theme }) => theme.report.detail.deleteHeight};
-    padding-inline: ${({ theme }) => theme.space[4]};
-    font-size: ${({ theme }) => theme.report.coAssignee.mobileTextSize};
-  }
+  > div:last-child { margin-top: 0; }
 `
 
 const Results = styled.div`
-  margin-top: ${({ theme }) => theme.report.coAssignee.resultsMargin};
-  overflow: hidden;
-  border: 1px solid ${({ theme }) => theme.report.color.border};
-  border-radius: ${({ theme }) => theme.report.radius.card};
-  background: ${({ theme }) => theme.report.color.surface};
+  display: grid;
+  gap: 4px;
+  max-height: 188px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 `
 
 const ResultState = styled.div`
   display: grid;
   justify-items: center;
-  gap: ${({ theme }) => theme.space[4]};
-  min-height: ${({ theme }) => theme.report.coAssignee.rowHeight};
-  padding: ${({ theme }) => theme.space[5]};
-  color: ${({ theme }) => theme.report.color.body};
+  gap: ${({ theme }) => theme.rd.space.sm};
+  min-height: 60px;
+  padding: ${({ theme }) => theme.rd.space.md};
+  color: ${({ theme }) => theme.rd.color.textSecondary};
+  ${rdText('b2')}
   text-align: center;
 
   p { margin: 0; }
 `
 
-const RetryButton = styled.button`
-  min-height: 44px;
-  padding: ${({ theme }) => theme.space[2]} ${({ theme }) => theme.space[5]};
-  border: 1px solid ${({ theme }) => theme.report.color.border};
-  border-radius: ${({ theme }) => theme.radius.full};
-  background: ${({ theme }) => theme.report.color.surface};
-  color: ${({ theme }) => theme.report.color.focus};
-  font: inherit;
-  cursor: pointer;
-
-  &:hover { background: ${({ theme }) => theme.report.color.hover}; }
-  &:active { background: ${({ theme }) => theme.report.color.detailSurface}; }
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.report.color.focus};
-    outline-offset: 2px;
-  }
-`
-
+// 피그마 Search Option: 60px 행, 핀 아이콘 + 이름/보조 줄. 선택되면 흰 바탕과 왼쪽 브랜드색 막대.
 const ManagerOption = styled.label`
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: ${({ theme }) => theme.space[4]};
-  min-height: ${({ theme }) => theme.report.coAssignee.rowHeight};
-  padding: ${({ theme }) => theme.space[3]} ${({ theme }) => theme.space[5]};
-  background: ${({ theme, $selected }) => $selected ? theme.report.color.detailSurface : theme.report.color.surface};
-  color: ${({ theme }) => theme.report.color.title};
+  gap: ${({ theme }) => theme.rd.space.sm};
+  min-height: 60px;
+  padding: ${({ theme }) => theme.rd.space.xs} ${({ theme }) => theme.rd.space.md};
+  border-radius: ${({ theme }) => theme.rd.space.sm};
+  background: ${({ $selected }) => $selected ? '#ffffffcc' : 'transparent'};
+  color: ${({ theme }) => theme.rd.color.brand};
   cursor: pointer;
+  transition: background-color 0.15s ease;
 
-  & + & { border-top: 1px solid ${({ theme }) => theme.report.color.border}; }
-  &:hover { background: ${({ theme }) => theme.report.color.hover}; }
+  &::before {
+    position: absolute;
+    top: 15px;
+    bottom: 15px;
+    left: 0;
+    width: 3px;
+    border-radius: 2px;
+    background: ${({ theme, $selected }) => $selected ? theme.rd.color.brand : 'transparent'};
+    content: '';
+  }
+
+  &:hover { background: #ffffffb3; }
   &:has(input:focus-visible) {
-    outline: 2px solid ${({ theme }) => theme.report.color.focus};
-    outline-offset: -3px;
+    outline: 2px solid ${({ theme }) => theme.rd.color.borderFocus};
+    outline-offset: -2px;
   }
   &:has(input:disabled) { cursor: wait; opacity: 0.72; }
 
@@ -154,86 +90,21 @@ const ManagerOption = styled.label`
   }
 `
 
-const ManagerIcon = styled.span`
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: ${({ theme }) => theme.radius.full};
-  background: ${({ theme }) => theme.report.color.hover};
-  color: ${({ theme }) => theme.report.color.body};
-
-  svg { width: 24px; height: 24px; }
-`
-
 const ManagerIdentity = styled.span`
+  display: grid;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: ${({ theme }) => theme.report.coAssignee.resultSize};
-  font-weight: 500;
 
-  @media (max-width: ${({ theme }) => theme.report.detail.compactBreakpoint}) {
-    font-size: ${({ theme }) => theme.report.coAssignee.mobileTextSize};
+  strong {
+    color: ${({ theme, $selected }) => $selected ? theme.rd.color.textLink : theme.rd.color.textPrimary};
+    ${rdText('b2Medium')}
+  }
+
+  small {
+    color: ${({ theme }) => theme.rd.color.textSecondary};
+    ${rdText('c1')}
   }
 `
-
-const CheckIcon = styled.svg`
-  width: 24px;
-  height: 24px;
-  color: ${({ theme }) => theme.report.color.focus};
-`
-
-const SubmitError = styled.p`
-  margin: ${({ theme }) => theme.space[4]} 0 0;
-  color: ${({ theme }) => theme.report.modal.color.dangerActive};
-  font-size: ${({ theme }) => theme.report.coAssignee.mobileSecondarySize};
-  text-align: center;
-`
-
-const Actions = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: ${({ theme }) => theme.space[3]};
-  margin-top: ${({ theme }) => theme.space[8]};
-
-  @media (max-width: ${({ theme }) => theme.report.detail.compactBreakpoint}) {
-    grid-template-columns: 1fr;
-  }
-`
-
-const ActionButton = styled.button`
-  min-height: ${({ theme }) => theme.report.coAssignee.actionHeight};
-  padding: ${({ theme }) => theme.space[2]} ${({ theme }) => theme.space[5]};
-  border: 0;
-  border-radius: ${({ theme }) => theme.radius.full};
-  background: ${({ theme, $primary }) => $primary ? theme.report.color.focus : theme.report.modal.color.cancel};
-  color: ${({ theme, $primary }) => $primary ? theme.report.color.surface : theme.report.color.title};
-  font: inherit;
-  font-size: ${({ theme }) => theme.report.coAssignee.actionSize};
-  cursor: pointer;
-
-  &:hover:not(:disabled) { background: ${({ theme, $primary }) => $primary ? theme.report.color.selectedText : theme.report.color.hover}; }
-  &:active:not(:disabled) { background: ${({ theme, $primary }) => $primary ? theme.report.color.selectedText : theme.report.color.detailSurface}; }
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.report.color.focus};
-    outline-offset: 3px;
-  }
-  &:disabled { cursor: default; opacity: 0.52; }
-
-  @media (max-width: ${({ theme }) => theme.report.detail.compactBreakpoint}) {
-    min-height: ${({ theme }) => theme.report.detail.deleteHeight};
-    font-size: ${({ theme }) => theme.report.coAssignee.mobileTextSize};
-  }
-`
-
-function PersonIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="8" r="3" />
-      <path d="M5.5 20a6.5 6.5 0 0 1 13 0" />
-    </svg>
-  )
-}
 
 export default function ReportCoAssigneeModal({ report, onCancel, onAdded }) {
   const searchInputRef = useRef(null)
@@ -317,31 +188,24 @@ export default function ReportCoAssigneeModal({ report, onCancel, onAdded }) {
       onClose={isSubmitting ? () => {} : onCancel}
       initialFocusRef={searchInputRef}
     >
-      <CloseButton type="button" onClick={onCancel} disabled={isSubmitting} aria-label="공동 담당자 추가 닫기" title="닫기">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6 6 18" />
-        </svg>
-      </CloseButton>
       <ModalForm onSubmit={submitManager}>
-        <SearchField>
-          <label htmlFor="co-assignee-search">관리자 검색</label>
-          <SearchInput
-            id="co-assignee-search"
-            ref={searchInputRef}
-            value={query}
-            onChange={changeQuery}
-            placeholder="이름 또는 이메일을 입력하세요"
-            autoComplete="off"
-            autoFocus
-            disabled={isSubmitting}
-          />
-        </SearchField>
+        <TextField
+          id="co-assignee-search"
+          ref={searchInputRef}
+          label="관리자 검색"
+          value={query}
+          onChange={changeQuery}
+          placeholder="이름 또는 이메일로 검색"
+          autoComplete="off"
+          autoFocus
+          disabled={isSubmitting}
+        />
         <Results role={visibleManagers.length > 0 ? 'radiogroup' : undefined} aria-label={visibleManagers.length > 0 ? '공동 담당자 검색 결과' : undefined}>
           {isLoading && <ResultState role="status" aria-live="polite"><p>관리자 목록을 불러오는 중이에요.</p></ResultState>}
           {!isLoading && loadError && (
             <ResultState role="alert">
               <p>{loadError}</p>
-              <RetryButton type="button" onClick={retryManagers}>다시 시도</RetryButton>
+              <OutlineButton onClick={retryManagers}>다시 시도</OutlineButton>
             </ResultState>
           )}
           {!isLoading && !loadError && visibleManagers.length === 0 && (
@@ -362,24 +226,22 @@ export default function ReportCoAssigneeModal({ report, onCancel, onAdded }) {
                   }}
                   disabled={isSubmitting}
                 />
-                <ManagerIcon><PersonIcon /></ManagerIcon>
-                <ManagerIdentity>{manager.name}</ManagerIdentity>
-                {selected && (
-                  <CheckIcon viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="m5 12 4 4L19 6" />
-                  </CheckIcon>
-                )}
+                <MaskIcon $src={pinIcon} $size={16} aria-hidden="true" />
+                <ManagerIdentity $selected={selected}>
+                  <strong>{manager.name}</strong>
+                  {manager.email && <small>{manager.email}</small>}
+                </ManagerIdentity>
               </ManagerOption>
             )
           })}
         </Results>
-        {submitError && <SubmitError role="alert">{submitError}</SubmitError>}
-        <Actions>
-          <ActionButton type="button" onClick={onCancel} disabled={isSubmitting}>취소</ActionButton>
-          <ActionButton type="submit" $primary disabled={selectedId === null || isLoading || Boolean(loadError) || isSubmitting}>
+        {submitError && <DialogError role="alert">{submitError}</DialogError>}
+        <DialogActions>
+          <DialogButton variant="secondary" onClick={onCancel} disabled={isSubmitting}>취소</DialogButton>
+          <DialogButton type="submit" disabled={selectedId === null || isLoading || Boolean(loadError) || isSubmitting}>
             {isSubmitting ? '추가 중…' : '추가하기'}
-          </ActionButton>
-        </Actions>
+          </DialogButton>
+        </DialogActions>
       </ModalForm>
     </CoAssigneeModal>
   )
