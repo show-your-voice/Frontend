@@ -33,6 +33,7 @@ const Title = styled.h2`
 const CoordinateGrid = styled.div`
   --cell-size: calc(100cqw / var(--room-columns));
   --room-inset: calc(var(--cell-size) * 0.035);
+  position: relative;
   display: grid;
   align-self: center;
   grid-template-columns: repeat(var(--plan-columns), var(--cell-size));
@@ -92,6 +93,7 @@ const Room = styled.button`
   text-align: center;
   overflow-wrap: anywhere;
   cursor: pointer;
+  touch-action: manipulation;
   transition: filter 0.15s ease, box-shadow 0.15s ease;
 
   &:hover { filter: brightness(1.04); box-shadow: 0 6px 16px #1a1a661f; }
@@ -101,13 +103,14 @@ const Room = styled.button`
   &:focus-visible { outline: 2px solid ${({ theme }) => theme.rd.color.textOnBrand}; outline-offset: 1px; }
 `
 
-// 실 이름 편집 중인 칸(관리자 지도 커스텀).
-const EditingRoom = styled(Room)`
-  z-index: 1;
-  border: 2px solid ${({ theme }) => theme.rd.color.brand};
-  background: ${({ theme }) => theme.rd.color.solid};
-  color: ${({ theme }) => theme.rd.color.textPrimary};
-  box-shadow: ${({ theme }) => theme.rd.shadow.glowPrimary};
+// 실 이름 입력창(관리자 지도 관리). 실 한가운데에 겹쳐 띄우고, 가장자리 실에서도 평면도 밖으로 나가지 않게 가둔다.
+const RoomEditorPopover = styled.div`
+  --editor-width: min(240px, 100%);
+  position: absolute;
+  z-index: 2;
+  top: calc(${({ $centerY }) => $centerY * 100}% - 22px);
+  left: clamp(0px, calc(${({ $centerX }) => $centerX * 100}% - var(--editor-width) / 2), calc(100% - var(--editor-width)));
+  width: var(--editor-width);
 `
 
 // 미해결 신고 핀. 실 칸의 오른쪽 위 모서리 안쪽에 중심이 오도록 놓는다.
@@ -161,6 +164,15 @@ function getPinArea(cells, gridRows, gridCols) {
   return `${top + 1} / ${left + 1} / span 1 / span ${Math.max(...topCols) - left + 1}`
 }
 
+// 실이 차지하는 칸 전체의 중심. 평면도 크기를 1로 본 비율이다.
+function getRoomCenter(cells, gridRows, gridCols) {
+  const center = (key, size) => {
+    const values = cells.map((cell) => cell[key]).filter((value) => value >= 0 && value < size)
+    return (Math.min(...values) + Math.max(...values) + 1) / 2 / size
+  }
+  return { $centerX: center('gridCol', gridCols), $centerY: center('gridRow', gridRows) }
+}
+
 function getRoomRegions(cells, gridRows, gridCols, passage) {
   const valid = cells.filter((cell) => Number.isInteger(cell?.gridRow) && cell.gridRow >= 0 && cell.gridRow < gridRows &&
     Number.isInteger(cell.gridCol) && cell.gridCol >= 0 && cell.gridCol < gridCols)
@@ -188,7 +200,7 @@ function getRoomRegions(cells, gridRows, gridCols, passage) {
   }))
 }
 
-export default function CreativeFloorPlan({ title, grid, splitSupportRoom, zoom, roomCounts, selectedRoom, onRoomSelect, onPinSelect, roomIdsByName, renderRoomEditor, enlarge }) {
+export default function CreativeFloorPlan({ title, grid, splitSupportRoom, zoom, roomCounts, selectedRoom, onRoomSelect, onRoomEdit, onPinSelect, roomIdsByName, renderRoomEditor, enlarge }) {
   return (
     <Canvas $count={grid.gridCols} $zoom={zoom} $enlarge={enlarge} aria-label={`${title} 평면도`}>
       <Title>{title}</Title>
@@ -205,17 +217,7 @@ export default function CreativeFloorPlan({ title, grid, splitSupportRoom, zoom,
           const roomLevel = count === 0 ? 'none' : countLevel
           const utility = spaceName === '승강기'
 
-          const rooms = regions.map((style, index) => index === 0 && selectedRoom === id && renderRoomEditor ? (
-            <EditingRoom
-              as="div"
-              key={`${id}:${style.gridArea}:editor`}
-              data-area-id={id}
-              $passage={passage}
-              style={style}
-            >
-              {renderRoomEditor()}
-            </EditingRoom>
-          ) : (
+          const rooms = regions.map((style, index) => (
             <Room
               key={`${id}:${style.gridArea}`}
               data-area-id={id}
@@ -225,15 +227,27 @@ export default function CreativeFloorPlan({ title, grid, splitSupportRoom, zoom,
               $level={roomLevel}
               style={style}
               type="button"
-              title={name}
+              title={onRoomEdit ? `${name} (더블클릭해서 이름 수정)` : name}
               aria-label={name}
               tabIndex={index === 0 ? undefined : -1}
               aria-pressed={selectedRoom === id}
-              onClick={() => onRoomSelect(id, name)}
+              onClick={(event) => {
+                if (!onRoomEdit) onRoomSelect(id, name)
+                // 키보드(Enter·Space)로 누르면 detail이 0이다. 더블클릭을 할 수 없으니 바로 수정한다.
+                else if (event.detail === 0) onRoomEdit(id, name)
+              }}
+              onDoubleClick={onRoomEdit && (() => onRoomEdit(id, name))}
             >
               {index === 0 && (labels ? <RoomGroup>{labels.map((label) => <span key={label}>{label}</span>)}</RoomGroup> : renderRoomEditor ? <RoomName $length={name.length}>{name}</RoomName> : name)}
             </Room>
           ))
+          if (regions.length > 0 && selectedRoom === id && renderRoomEditor) {
+            rooms.push(
+              <RoomEditorPopover key={`${id}:editor`} {...getRoomCenter(cells, grid.gridRows, grid.gridCols)}>
+                {renderRoomEditor()}
+              </RoomEditorPopover>,
+            )
+          }
           if (count === 0 || regions.length === 0) return rooms
 
           return [...rooms, (

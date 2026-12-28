@@ -27,7 +27,7 @@ export const Content = styled.div`
 `
 
 // 표와 같은 프로스트 글래스 패널. 표·목록·안내 문구를 모두 이 패널 위에 놓는다.
-export const GlassPanel = styled.section`
+export const GlassPanel = styled.section.attrs({ 'data-snow-surface': '' })`
   overflow: hidden;
   border: 1.5px solid #ffffffbf;
   border-radius: 24px;
