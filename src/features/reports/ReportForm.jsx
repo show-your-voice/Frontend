@@ -111,7 +111,7 @@ const ChangeRoomButton = styled.button`
 `
 
 // 피그마 Report Form: 720px, 안쪽 여백 20px 32px, 항목 간격 20px, 보라 그라데이션 글래스 카드.
-const Card = styled.fieldset`
+const Card = styled.fieldset.attrs({ 'data-snow-surface': '' })`
   display: flex;
   flex-direction: column;
   gap: 20px;

@@ -45,7 +45,7 @@ const Chip = styled.button`
   &:disabled { opacity: 0.5; cursor: default; }
 `
 
-const PlanViewport = styled.div`
+const PlanViewport = styled.div.attrs({ 'data-snow-surface': '' })`
   position: relative;
   display: flex;
   flex: 1;

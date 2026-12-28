@@ -14,7 +14,7 @@ const filters = [
 ]
 
 // 지도 오른쪽 사이드 패널(시안 Side Panel). 위에서 아래로 흐려지는 라일락 글래스.
-const Panel = styled.section`
+const Panel = styled.section.attrs({ 'data-snow-surface': '' })`
   display: flex;
   flex-direction: column;
   gap: ${({ theme }) => theme.rd.space.md};

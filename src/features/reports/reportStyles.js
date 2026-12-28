@@ -45,7 +45,7 @@ export const focusRing = css`
 `
 
 // 피그마 Report Detail Panel: 420px 사이드 패널, 안쪽 여백 36px 24px 24px, 모서리 32px, 보라 그라데이션 글래스.
-export const DetailSurface = styled.section`
+export const DetailSurface = styled.section.attrs({ 'data-snow-surface': '' })`
   display: flex;
   flex-direction: column;
   width: 100%;

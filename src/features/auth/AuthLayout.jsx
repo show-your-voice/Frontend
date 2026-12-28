@@ -115,8 +115,8 @@ const CardArea = styled.div`
   margin-top: ${({ $variant }) => variants[$variant].cardTop};
 `
 
-// 시안의 Login/Signup Card: 위→아래 보라 그라데이션 유리 카드.
-const Card = styled.form`
+// 시안의 Login/Signup Card: 위→아래 보라 그라데이션 유리 카드. 양 끝은 SnowCap 그림이 있어 내리는 눈은 가운데에만 쌓인다.
+const Card = styled.form.attrs({ 'data-snow-surface': '', 'data-snow-inset': '0.2 0.27' })`
   --auth-field-height: ${({ $variant }) => variants[$variant].fieldHeight};
 
   position: relative;
