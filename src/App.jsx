@@ -138,7 +138,13 @@ const PickRoomGuide = styled.div`
   }
 `
 
-const AssignedReportsToggle = styled.label`
+const ReportToggles = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 ${({ theme }) => theme.rd.space.sm};
+`
+
+const ReportToggle = styled.label`
   display: inline-flex;
   align-items: center;
   gap: ${({ theme }) => theme.rd.space.xs};
@@ -644,36 +650,41 @@ function SchoolMapContentPage({ usePreview, renderReports, listLocation = '/', p
   )
 }
 
-function ManagerReportList({ placeId, placeName, roomId, assignedOnly, selectedStatus, ...listProps }) {
+function ManagerReportList({ placeId, placeName, roomId, assignedOnly, placeOnly, selectedStatus, ...listProps }) {
   const [attempt, setAttempt] = useState(0)
   const [listPage, setListPage] = useState({ key: '', page: 0 })
   const [result, setResult] = useState(null)
-  const filterKey = `${assignedOnly}:${placeId}:${roomId ?? ''}:${selectedStatus}`
+  // '이 층만 보기'를 켰을 때만 지도에서 고른 층으로 좁힌다. 끄면 층을 바꿔도 목록이 그대로다.
+  const listPlaceId = placeOnly ? placeId : undefined
+  const filterKey = `${assignedOnly}:${placeOnly ? placeId : 'all'}:${roomId ?? ''}:${selectedStatus}`
   if (listPage.key !== filterKey) setListPage({ key: filterKey, page: 0 })
   const page = listPage.key === filterKey ? listPage.page : 0
-  const queryKey = `${assignedOnly ? `${assignedOnly}:${placeId}` : `${filterKey}:${page}`}:${attempt}`
+  const pageQuery = useMemo(
+    () => assignedOnly ? null : { placeId: listPlaceId, roomId, status: selectedStatus, page },
+    [assignedOnly, listPlaceId, page, roomId, selectedStatus],
+  )
+  const canLoad = !placeOnly || placeId != null
+  const queryKey = `${assignedOnly ? 'assigned' : `${filterKey}:${page}`}:${attempt}`
   const currentResult = result?.key === queryKey ? result : null
 
   useEffect(() => {
-    if (placeId == null) return
+    if (!canLoad) return
     let ignore = false
-    const load = assignedOnly
-      ? fetchAssignedReports()
-      : fetchReportPage({ placeId, roomId, status: selectedStatus, page })
+    const load = pageQuery ? fetchReportPage(pageQuery) : fetchAssignedReports()
     load
       .then((data) => { if (!ignore) setResult({ key: queryKey, data }) })
       .catch((error) => { if (!ignore) setResult({ key: queryKey, errorMessage: mapRequestError(error, '신고 목록을') }) })
     return () => { ignore = true }
-  }, [assignedOnly, page, placeId, queryKey, roomId, selectedStatus])
+  }, [canLoad, pageQuery, queryKey])
 
   const reportList = useMemo(() => {
     if (!currentResult?.data) return null
     if (!assignedOnly) return currentResult.data
-    const reports = currentResult.data.filter((report) => report.placeName === placeName &&
+    const reports = currentResult.data.filter((report) => (!placeOnly || report.placeName === placeName) &&
       (roomId == null || report.roomId === roomId) &&
       (selectedStatus === 'all' || report.status.tone === selectedStatus))
     return paginateReports(reports, page)
-  }, [assignedOnly, currentResult, page, placeName, roomId, selectedStatus])
+  }, [assignedOnly, currentResult, page, placeName, placeOnly, roomId, selectedStatus])
 
   return (
     <ReportList
@@ -684,7 +695,7 @@ function ManagerReportList({ placeId, placeName, roomId, assignedOnly, selectedS
       page={page}
       totalPages={reportList?.totalPages}
       onPageChange={(nextPage) => setListPage({ key: filterKey, page: nextPage })}
-      isLoading={placeId != null && !currentResult}
+      isLoading={canLoad && !currentResult}
       errorMessage={currentResult?.errorMessage}
       onRetry={() => setAttempt((value) => value + 1)}
     />
@@ -695,9 +706,11 @@ function ManagerReportsPage({ usePreview }) {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const assignedOnly = searchParams.get('scope') !== 'all'
+  // 처음 들어오면 모든 층의 신고를 보여준다.
+  const placeOnly = searchParams.get('place') === 'current'
   const statusParam = searchParams.get('status')
   const selectedStatus = ['received', 'inProgress', 'completed'].includes(statusParam) ? statusParam : 'all'
-  // 상세에서 목록으로 돌아갈 때 필터(scope, status)를 유지한다.
+  // 상세에서 목록으로 돌아갈 때 필터(scope, place, status)를 유지한다.
   const listLocation = { pathname: '/manager/reports', search: searchParams.toString() }
 
   function updateFilter(name, value) {
@@ -717,21 +730,32 @@ function ManagerReportsPage({ usePreview }) {
           placeName={placeName}
           roomId={roomId}
           assignedOnly={assignedOnly}
+          placeOnly={placeOnly}
           selectedStatus={selectedStatus}
           title={assignedOnly ? '내 담당 신고' : '전체 불편 신고'}
           headingAction={(
-            <AssignedReportsToggle>
-              <input
-                type="checkbox"
-                checked={assignedOnly}
-                onChange={(event) => updateFilter('scope', event.target.checked ? null : 'all')}
-              />
-              내 담당만 보기
-            </AssignedReportsToggle>
+            <ReportToggles>
+              <ReportToggle>
+                <input
+                  type="checkbox"
+                  checked={assignedOnly}
+                  onChange={(event) => updateFilter('scope', event.target.checked ? null : 'all')}
+                />
+                내 담당만 보기
+              </ReportToggle>
+              <ReportToggle>
+                <input
+                  type="checkbox"
+                  checked={placeOnly}
+                  onChange={(event) => updateFilter('place', event.target.checked ? 'current' : null)}
+                />
+                이 층만 보기
+              </ReportToggle>
+            </ReportToggles>
           )}
           onStatusChange={(status) => updateFilter('status', status === 'all' ? null : status)}
           onSelectReport={(report) => navigate({ pathname: `/manager/reports/${report.id}`, search: searchParams.toString() })}
-          emptyMessage={assignedOnly ? '내게 배정된 신고가 없어요.' : '조회된 신고가 없어요.'}
+          emptyMessage={`${placeOnly ? '이 층에 ' : ''}${assignedOnly ? '내게 배정된 신고가 없어요.' : '등록된 신고가 없어요.'}`}
         />
     )} />
   )
