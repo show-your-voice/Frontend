@@ -47,7 +47,7 @@ function fieldErrorsFrom(error, fields) {
   return Object.keys(errors).length > 0 ? errors : { form: REQUEST_FAILED }
 }
 
-// failure는 두 칸을 모두 오류로 표시하고 비밀번호 아래에 메시지를 보이는 로그인 실패 상태다.
+// failure는 비밀번호 칸을 오류로 표시하고 그 아래에 메시지를 보이는 로그인 실패 상태다(피그마 R-01-1).
 export function loginErrorsFrom(error) {
   if (!(error instanceof ApiError)) return { form: REQUEST_FAILED }
   if (error.code === 'A003') return { failure: LOGIN_FAILED }

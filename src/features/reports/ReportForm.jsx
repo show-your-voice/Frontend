@@ -8,22 +8,25 @@ import ReportCategoryField from './ReportCategoryField.jsx'
 import ReportPhotoField from './ReportPhotoField.jsx'
 import { MAX_REPORT_PHOTOS, REPORT_CATEGORIES, REPORT_CATEGORY_CODES, REPORT_TEXT_LIMITS, validateReport } from './reportFormValidation.js'
 import useReportPhotos from './useReportPhotos.js'
+import { focusRing } from './reportStyles.js'
+import { rdText } from '../../styles/theme.js'
+import chevronLeftIcon from '../../assets/redesign/reports/icon-chevron-left.svg'
+import pinIcon from '../../assets/redesign/reports/icon-pin.svg'
 
+// 피그마 R-05: 밤하늘 배경 위에 720px 글래스 폼 카드가 가운데 놓인다. 헤더(64px) 아래 28px부터 시작한다.
 const Page = styled.main`
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: ${({ theme }) => theme.reportForm.layout.sectionGap};
-  min-height: 100dvh;
-  padding: ${({ theme }) => theme.reportForm.layout.pagePaddingTop} ${({ theme }) => theme.reportForm.layout.pagePaddingInline} ${({ theme }) => theme.reportForm.layout.pagePaddingBottom};
-  background: ${({ theme }) => theme.reportForm.color.page};
-  font-family: ${({ theme }) => theme.auth.font.family};
-  line-height: ${({ theme }) => theme.auth.font.lineHeight};
-  letter-spacing: ${({ theme }) => theme.auth.font.letterSpacing};
+  gap: 20px;
+  min-height: calc(100dvh - ${({ theme }) => theme.rd.layout.headerHeight});
+  padding: 28px ${({ theme }) => theme.rd.space.lg} ${({ theme }) => theme.rd.layout.pageInset};
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  font-family: ${({ theme }) => theme.rd.font.family};
   color-scheme: light;
 
-  @media (max-width: ${({ theme }) => theme.reportForm.layout.tabletBreakpoint}) {
-    padding-inline: ${({ theme }) => theme.space[4]};
+  @media (max-width: 600px) {
+    padding: ${({ theme }) => theme.rd.space.md} ${({ theme }) => theme.rd.space.sm} ${({ theme }) => theme.rd.space.lg};
   }
 `
 
@@ -32,138 +35,137 @@ const Header = styled.header`
   flex-wrap: wrap;
   align-items: center;
   width: 100%;
-  max-width: ${({ theme }) => theme.reportForm.layout.width};
-  gap: ${({ theme }) => theme.space[3]};
+  max-width: 720px;
+  gap: ${({ theme }) => theme.rd.space.xs};
+  color: ${({ theme }) => theme.rd.color.textOnScene};
 `
 
 const BackButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin: -7px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
-  border-radius: ${({ theme }) => theme.radius.full};
+  border-radius: ${({ theme }) => theme.rd.radius.full};
   background: transparent;
-  color: ${({ theme }) => theme.auth.color.textPrimary};
   cursor: pointer;
-
-  svg {
-    width: ${({ theme }) => theme.reportForm.layout.backSize};
-    height: ${({ theme }) => theme.reportForm.layout.backSize};
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.auth.color.brand};
-    outline-offset: 2px;
-  }
+  ${focusRing}
 `
 
 const Title = styled.h1`
   margin: 0;
-  color: ${({ theme }) => theme.auth.color.textPrimary};
-  font-size: ${({ theme }) => theme.auth.font.heading};
-  font-weight: 700;
-  line-height: inherit;
+  color: ${({ theme }) => theme.rd.color.textOnScene};
+  ${rdText('h2')}
 `
 
 const RoomGroup = styled.div`
   display: flex;
   align-items: center;
-  gap: ${({ theme }) => theme.space[1]};
+  gap: 10px;
+  min-width: 0;
+  padding-left: 10px;
 `
 
+// 반투명 흰 알약에 핀 아이콘과 13px 위치 이름
 const RoomInfo = styled.p`
   display: flex;
   align-items: center;
-  gap: ${({ theme }) => theme.space[1]};
+  gap: 5px;
+  min-width: 0;
   margin: 0;
-  padding: ${({ theme }) => theme.space[1]} ${({ theme }) => theme.space[3]};
-  border-radius: ${({ theme }) => theme.radius.full};
-  background: ${({ theme }) => theme.reportForm.color.optionActive};
-  color: ${({ theme }) => theme.reportForm.color.optionActiveText};
-  font-size: ${({ theme }) => theme.auth.font.label};
+  padding: 5px 12px 5px 8px;
+  border: 1px solid #ffffff59;
+  border-radius: ${({ theme }) => theme.rd.radius.full};
+  background: #ffffff33;
+  color: ${({ theme }) => theme.rd.color.textOnScene};
+  font-family: inherit;
+  font-size: 13px;
   font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
 
   &:is(button) {
-    border: 0;
-    font-family: inherit;
     cursor: pointer;
+
+    &:hover { background: #ffffff4d; }
   }
 
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.auth.color.brand};
-    outline-offset: 2px;
-  }
-
-  svg {
-    flex-shrink: 0;
-    width: ${({ theme }) => theme.reportForm.layout.pinSize};
-    height: ${({ theme }) => theme.reportForm.layout.pinSize};
-  }
+  ${focusRing}
 `
 
 const ChangeRoomButton = styled.button`
-  padding: ${({ theme }) => theme.space[1]} ${({ theme }) => theme.space[2]};
+  padding: 0;
   border: 0;
-  border-radius: ${({ theme }) => theme.radius.full};
   background: transparent;
-  color: ${({ theme }) => theme.auth.color.textTertiary};
-  font: inherit;
-  font-size: ${({ theme }) => theme.auth.font.label};
+  color: ${({ theme }) => theme.rd.color.textOnScene};
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  white-space: nowrap;
   cursor: pointer;
-
-  &:hover { color: ${({ theme }) => theme.auth.color.brand}; }
-
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.auth.color.brand};
-    outline-offset: 2px;
-  }
+  ${focusRing}
 `
 
+// 피그마 Report Form: 720px, 안쪽 여백 20px 32px, 항목 간격 20px, 보라 그라데이션 글래스 카드.
 const Card = styled.fieldset`
   display: flex;
   flex-direction: column;
-  gap: ${({ theme }) => theme.reportForm.layout.sectionGap};
+  gap: 20px;
   width: 100%;
-  max-width: ${({ theme }) => theme.reportForm.layout.width};
   min-width: 0;
   margin: 0;
-  border: 0;
-  padding: ${({ theme }) => theme.reportForm.layout.formPaddingBlock} ${({ theme }) => theme.reportForm.layout.formPaddingInline};
-  border-radius: ${({ theme }) => theme.auth.radius.form};
-  background: ${({ theme }) => theme.auth.color.surface};
+  padding: 20px ${({ theme }) => theme.rd.space.xl};
+  border: 1.5px solid ${({ theme }) => theme.rd.color.borderGlass};
+  border-radius: ${({ theme }) => theme.rd.radius.xl};
+  background: ${({ theme }) => theme.rd.gradient.mapCard};
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 16px #1a1a6624, ${({ theme }) => theme.rd.shadow.highlight};
 
-  @media (max-width: ${({ theme }) => theme.reportForm.layout.mobileBreakpoint}) {
-    padding: ${({ theme }) => theme.space[6]} ${({ theme }) => theme.space[4]};
+  @media (max-width: 600px) {
+    padding: 20px ${({ theme }) => theme.rd.space.md};
   }
 `
 
 const Form = styled.form`
   width: 100%;
-  max-width: ${({ theme }) => theme.reportForm.layout.width};
+  max-width: 720px;
+`
+
+// 글자 수는 라벨 줄 오른쪽 끝에 붙는다(입력칸 아래 안내 자리 대신).
+const CountedField = styled.div`
+  position: relative;
+  min-width: 0;
+`
+
+const Counter = styled.span`
+  position: absolute;
+  top: 3px;
+  right: 0;
+  color: #1b1a3fb3;
+  font-size: 12px;
+  line-height: 14px;
+  pointer-events: none;
 `
 
 const Footer = styled.div`
   display: flex;
   justify-content: flex-end;
-  gap: ${({ theme }) => theme.space[2]};
+  gap: ${({ theme }) => theme.rd.space.sm};
 
-  @media (max-width: ${({ theme }) => theme.reportForm.layout.mobileBreakpoint}) {
+  @media (max-width: 600px) {
     > button { flex: 1; }
   }
 `
 
-const pinIcon = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-    <circle cx="12" cy="10" r="3" />
-  </svg>
-)
+// 피그마 Actions 버튼은 높이 44px, 좌우 32px이다.
+const FooterButton = styled(Button)`
+  height: 44px;
+  padding: 0 ${({ theme }) => theme.rd.space.xl};
+`
 
 const serverErrorFocusOrder = ['category', 'title', 'content', 'improvement']
 
@@ -196,7 +198,19 @@ export default function ReportForm({ room, initialReport, submitting = false, su
   }
 
   function lengthHelper(name) {
-    return `${values[name].length.toLocaleString()}/${REPORT_TEXT_LIMITS[name].toLocaleString()}`
+    return `${values[name].length}/${REPORT_TEXT_LIMITS[name]}`
+  }
+
+  // 글자 수를 라벨 줄 오른쪽에 두고, 입력칸 설명에는 오류 문구(TextField 규칙: `${id}-message`)와 글자 수를 함께 연결한다.
+  function countedField(id, name, field) {
+    const error = errors[name] || serverErrors[name]
+    const counterId = `${id}-count`
+    return (
+      <CountedField>
+        {field({ error, 'aria-describedby': [error && `${id}-message`, counterId].filter(Boolean).join(' ') })}
+        <Counter id={counterId}>{lengthHelper(name)}</Counter>
+      </CountedField>
+    )
   }
 
   const submitLabel = initialReport ? '수정 저장' : '신고하기'
@@ -206,18 +220,20 @@ export default function ReportForm({ room, initialReport, submitting = false, su
     <Page>
       <Header>
         <BackButton type="button" aria-label="뒤로 가기" disabled={submitting} onClick={onCancel}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-            <path d="m15 5-7 7 7 7" />
-          </svg>
+          <img src={chevronLeftIcon} width="28" height="28" alt="" />
         </BackButton>
         <Title id="report-form-title">{initialReport ? '게시물 수정' : '불편 신고하기'}</Title>
         {room ? (
           <RoomGroup>
-            <RoomInfo>{pinIcon}{room.name} · {room.placeName}</RoomInfo>
+            <RoomInfo><img src={pinIcon} width="16" height="16" alt="" />{room.name} · {room.placeName}</RoomInfo>
             <ChangeRoomButton type="button" name="room" form="report-form" disabled={submitting} onClick={onPickRoom}>위치 변경</ChangeRoomButton>
           </RoomGroup>
         ) : (
-          <RoomInfo as="button" type="button" name="room" form="report-form" disabled={submitting} onClick={onPickRoom}>{pinIcon}지도에서 실 선택</RoomInfo>
+          <RoomGroup>
+            <RoomInfo as="button" type="button" name="room" form="report-form" disabled={submitting} onClick={onPickRoom}>
+              <img src={pinIcon} width="16" height="16" alt="" />지도에서 실 선택
+            </RoomInfo>
+          </RoomGroup>
         )}
       </Header>
       <Form ref={formRef} id="report-form" noValidate onSubmit={handleSubmit} aria-labelledby="report-form-title" aria-busy={submitting}>
@@ -230,37 +246,40 @@ export default function ReportForm({ room, initialReport, submitting = false, su
             error={errors.category || serverErrors.category}
             onChange={changeField}
           />
-          <TextField
-            id="report-title"
-            name="title"
-            label="제목"
-            placeholder="제목을 입력하세요"
-            value={values.title}
-            onChange={changeField}
-            error={errors.title || serverErrors.title}
-            helper={lengthHelper('title')}
-          />
-          <TextField
-            id="report-content"
-            name="content"
-            label="본문"
-            placeholder="불편한 점을 자세히 적어주세요."
-            multiline
-            value={values.content}
-            onChange={changeField}
-            error={errors.content || serverErrors.content}
-            helper={lengthHelper('content')}
-          />
-          <TextField
-            id="report-improvement"
-            name="improvement"
-            label="개선 방향 (선택)"
-            placeholder="이렇게 바뀌면 좋겠어요"
-            value={values.improvement}
-            onChange={changeField}
-            error={errors.improvement || serverErrors.improvement}
-            helper={lengthHelper('improvement')}
-          />
+          {countedField('report-title', 'title', (props) => (
+            <TextField
+              id="report-title"
+              name="title"
+              label="제목"
+              placeholder="제목을 입력하세요"
+              value={values.title}
+              onChange={changeField}
+              {...props}
+            />
+          ))}
+          {countedField('report-content', 'content', (props) => (
+            <TextField
+              id="report-content"
+              name="content"
+              label="본문"
+              placeholder="불편한 점을 자세히 적어주세요."
+              multiline
+              value={values.content}
+              onChange={changeField}
+              {...props}
+            />
+          ))}
+          {countedField('report-improvement', 'improvement', (props) => (
+            <TextField
+              id="report-improvement"
+              name="improvement"
+              label="개선 방향 (선택)"
+              placeholder="이렇게 바뀌면 좋겠어요"
+              value={values.improvement}
+              onChange={changeField}
+              {...props}
+            />
+          ))}
           <ReportPhotoField
             photos={photos}
             maxCount={MAX_REPORT_PHOTOS}
@@ -277,8 +296,8 @@ export default function ReportForm({ room, initialReport, submitting = false, su
           />
           <FieldError>{submitError}</FieldError>
           <Footer>
-            <Button variant="neutral" onClick={onCancel}>취소</Button>
-            <Button type="submit" fullWidth={false} disabled={submitting}>{submitting ? pendingLabel : submitLabel}</Button>
+            <FooterButton variant="secondary" size="medium" onClick={onCancel}>취소</FooterButton>
+            <FooterButton type="submit" size="medium" fullWidth={false} disabled={submitting}>{submitting ? pendingLabel : submitLabel}</FooterButton>
           </Footer>
         </Card>
       </Form>

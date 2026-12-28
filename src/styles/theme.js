@@ -1,7 +1,84 @@
 const fontFamily = '"42dot Sans", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif'
 const pinkSecondary = '#f7b6d4'
 
+// 리디자인(겨울 밤) 토큰. 색은 GlobalStyle의 --rd-* 변수를 참조하고, 글꼴·간격·모서리는 피그마 Foundations 값을 따른다.
+const rd = {
+  color: {
+    sceneTop: 'var(--rd-bg-scene-top)',
+    sceneMid: 'var(--rd-bg-scene-mid)',
+    sceneBottom: 'var(--rd-bg-scene-bottom)',
+    glass: 'var(--rd-surface-glass)',
+    glassStrong: 'var(--rd-surface-glass-strong)',
+    glassDark: 'var(--rd-surface-glass-dark)',
+    frostPanel: 'var(--rd-surface-frost-panel)',
+    solid: 'var(--rd-surface-solid)',
+    input: 'var(--rd-surface-input)',
+    inset: 'var(--rd-surface-inset)',
+    overlay: 'var(--rd-surface-overlay)',
+    textPrimary: 'var(--rd-text-primary)',
+    textSecondary: 'var(--rd-text-secondary)',
+    textOnBrand: 'var(--rd-text-on-brand)',
+    textOnScene: 'var(--rd-text-on-scene)',
+    textLink: 'var(--rd-text-link)',
+    textDisabled: 'var(--rd-text-disabled)',
+    brand: 'var(--rd-brand-primary)',
+    brandPressed: 'var(--rd-brand-primary-pressed)',
+    brandSoft: 'var(--rd-brand-soft)',
+    brandDisabled: 'var(--rd-brand-disabled)',
+    indigo700: 'var(--rd-indigo-700)',
+    border: 'var(--rd-border-default)',
+    borderStrong: 'var(--rd-border-strong)',
+    borderFocus: 'var(--rd-border-focus)',
+    borderGlass: 'var(--rd-border-glass)',
+    danger: 'var(--rd-feedback-danger)',
+    dangerSoft: 'var(--rd-feedback-danger-soft)',
+    glow: 'var(--rd-accent-glow)',
+    aurora: 'var(--rd-accent-aurora)',
+    status: {
+      received: { background: 'var(--rd-status-received-bg)', text: 'var(--rd-status-received-fg)', dot: 'var(--rd-status-received-dot)' },
+      inProgress: { background: 'var(--rd-status-progress-bg)', text: 'var(--rd-status-progress-fg)', dot: 'var(--rd-status-progress-dot)' },
+      completed: { background: 'var(--rd-status-done-bg)', text: 'var(--rd-status-done-fg)', dot: 'var(--rd-status-done-dot)' },
+    },
+    pin: { low: 'var(--rd-pin-low)', mid: 'var(--rd-pin-mid)', high: 'var(--rd-pin-high)' },
+  },
+  // [크기, 줄 높이, 굵기, 자간]
+  font: {
+    family: fontFamily,
+    display: { size: '40px', lineHeight: '52px', weight: 700, letterSpacing: '-2px' },
+    h1: { size: '28px', lineHeight: '38px', weight: 700, letterSpacing: '-1px' },
+    h2: { size: '22px', lineHeight: '30px', weight: 700, letterSpacing: '-1px' },
+    h3: { size: '18px', lineHeight: '26px', weight: 700, letterSpacing: '0' },
+    t1: { size: '16px', lineHeight: '24px', weight: 500, letterSpacing: '0' },
+    b1: { size: '15px', lineHeight: '22px', weight: 400, letterSpacing: '0' },
+    b1Medium: { size: '15px', lineHeight: '22px', weight: 500, letterSpacing: '0' },
+    b2: { size: '14px', lineHeight: '20px', weight: 400, letterSpacing: '0' },
+    b2Medium: { size: '14px', lineHeight: '20px', weight: 500, letterSpacing: '0' },
+    c1: { size: '12px', lineHeight: '16px', weight: 400, letterSpacing: '0' },
+    c1Medium: { size: '12px', lineHeight: '16px', weight: 500, letterSpacing: '0' },
+  },
+  space: { xs: '8px', sm: '12px', md: '16px', lg: '24px', xl: '32px' },
+  radius: { md: '16px', xl: '32px', full: '999px' },
+  shadow: {
+    glowPrimary: 'var(--rd-glow-primary)',
+    panel: 'var(--rd-shadow-panel)',
+    highlight: 'var(--rd-highlight-inset)',
+  },
+  // 글래스 패널 배경(지도 카드·사이드 패널)
+  gradient: {
+    mapCard: 'linear-gradient(180deg, #a8abf2b3, #dbdeffc7)',
+    sidePanel: 'linear-gradient(180deg, #c4c7f9f2, #e2e4fff7)',
+  },
+  layout: { headerHeight: '64px', pageInset: '40px' },
+}
+
+// styled-components 템플릿에서 `${rdText('b2Medium')}`처럼 타이포 토큰을 한 줄로 적용한다.
+export function rdText(name) {
+  const font = rd.font[name]
+  return `font-size: ${font.size}; line-height: ${font.lineHeight}; font-weight: ${font.weight}; letter-spacing: ${font.letterSpacing};`
+}
+
 export const theme = {
+  rd,
   schoolMap: {
     color: {
       background: '#fdf1f6',

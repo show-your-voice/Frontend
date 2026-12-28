@@ -1,40 +1,34 @@
 import styled from 'styled-components'
+import lockIcon from '../../assets/redesign/auth/icon-lock.svg'
+import mailIcon from '../../assets/redesign/auth/icon-mail.svg'
 import Button from '../../components/Button.jsx'
-import TextField from '../../components/TextField.jsx'
+import { rdText } from '../../styles/theme.js'
+import AuthField from './AuthField.jsx'
+import { AuthLink } from './AuthLayout.jsx'
 import { CODE_RULE, CODE_SENT, EMAIL_VERIFIED } from './authValidation.js'
 
-const Row = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: ${({ theme }) => theme.auth.layout.fieldGap};
-  width: 100%;
+// 시안의 "Button · 인증번호 받기": 입력칸과 같은 높이의 전체 폭 Secondary 버튼.
+const SendButton = styled(Button)`
+  height: var(--auth-field-height, 46px);
 `
 
-const Slot = styled.div`
-  flex: 1;
-  min-width: 0;
-`
-
-const CodeSlot = styled(Slot)`
-  input {
-    padding-right: 64px;
-  }
-`
-
-const Action = styled.div`
-  padding-top: ${({ theme }) => theme.auth.layout.fieldActionOffset};
+// 입력칸 오른쪽 끝에 붙는 작은 확인 버튼. 칸 높이(46px) 안에 들어가도록 줄인다.
+const ConfirmButton = styled(Button)`
+  height: 32px;
+  margin-right: -8px;
+  padding: 0 14px;
 `
 
 const Timer = styled.span`
-  position: absolute;
-  top: 50%;
-  right: ${({ theme }) => theme.space[4]};
-  color: ${({ theme }) => theme.auth.color.brand};
-  font-size: ${({ theme }) => theme.auth.font.label};
-  font-weight: 500;
+  flex-shrink: 0;
+  color: ${({ theme }) => theme.rd.color.brand};
+  ${rdText('b2Medium')}
   font-variant-numeric: tabular-nums;
-  transform: translateY(-50%);
-  pointer-events: none;
+`
+
+const Resend = styled(AuthLink)`
+  flex-shrink: 0;
+  color: ${({ theme }) => theme.rd.color.textLink};
 `
 
 function formatTime(seconds) {
@@ -51,78 +45,70 @@ function onEnter(action) {
   }
 }
 
-// 피그마 02-1 인증 요청 → 02-2 번호 입력 → 02-3 불일치 → 02-4 인증 완료
+// 피그마 R-02 기본 → R-02-1 인증 요청 → R-02-2 번호 입력 → R-02-3 불일치 → R-02-4 인증 완료
 // 칸에 속하지 않은 오류(errors.form)는 폼 공통 오류 자리에 보이도록 SignupForm이 넘긴다.
 export default function EmailVerificationFields({ email, emailError, onEmailChange, verification }) {
   const { status, code, errors, secondsLeft, canConfirm, sending, verifying, codeRef } = verification
   const verified = status === 'verified'
   const sent = status === 'sent'
   const emailHelper = verified ? EMAIL_VERIFIED : sent ? CODE_SENT : undefined
-  const sendLabel = verified ? '인증 완료' : sent ? '재전송' : '인증번호 받기'
   const send = () => verification.send(email)
   const confirm = () => verification.confirm(email)
 
   return (
     <>
-      <Row>
-        <Slot>
-          <TextField
-            id="signup-email"
-            name="email"
-            type="email"
-            label="이메일"
-            placeholder="이메일을 입력하세요"
-            autoComplete="email"
-            value={email}
-            onChange={onEmailChange}
-            onKeyDown={verified ? undefined : onEnter(send)}
-            readOnly={verified}
-            helper={emailHelper}
-            success={verified}
-            error={errors.email ?? emailError}
-          />
-        </Slot>
-        <Action>
-          <Button
-            variant="secondary"
-            size="medium"
-            disabled={verified || sending}
-            aria-busy={sending}
-            onClick={send}
-          >
-            {sendLabel}
-          </Button>
-        </Action>
-      </Row>
+      <AuthField
+        id="signup-email"
+        name="email"
+        type="email"
+        label="이메일"
+        icon={mailIcon}
+        placeholder="이메일 (@dsm.hs.kr)"
+        autoComplete="email"
+        value={email}
+        onChange={onEmailChange}
+        onKeyDown={verified ? undefined : onEnter(send)}
+        readOnly={verified}
+        helper={emailHelper}
+        success={verified}
+        error={errors.email ?? emailError}
+      >
+        {sent && (
+          <Resend disabled={sending} aria-busy={sending} onClick={send}>
+            재전송
+          </Resend>
+        )}
+      </AuthField>
+      {/* 이메일을 입력하기 시작하면(R-02-1) 인증번호 받기 버튼이 나타난다. */}
+      {!sent && !verified && email.trim() && (
+        <SendButton variant="secondary" fullWidth disabled={sending} aria-busy={sending} onClick={send}>
+          인증번호 받기
+        </SendButton>
+      )}
       {sent && (
-        <Row>
-          <CodeSlot>
-            <TextField
-              ref={codeRef}
-              id="signup-code"
-              name="code"
-              label="인증번호"
-              placeholder="6자리 숫자"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={code}
-              onChange={(event) => verification.changeCode(event.target.value)}
-              onKeyDown={onEnter(confirm)}
-              helper={CODE_RULE}
-              error={errors.code}
-            >
-              <Timer role="timer" aria-label={`남은 시간 ${formatTime(secondsLeft)}`}>
-                {formatTime(secondsLeft)}
-              </Timer>
-            </TextField>
-          </CodeSlot>
-          <Action>
-            <Button size="medium" disabled={!canConfirm} aria-busy={verifying} onClick={confirm}>
-              확인
-            </Button>
-          </Action>
-        </Row>
+        <AuthField
+          ref={codeRef}
+          id="signup-code"
+          name="code"
+          label="인증번호"
+          icon={lockIcon}
+          placeholder="인증번호 6자리"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          value={code}
+          onChange={(event) => verification.changeCode(event.target.value)}
+          onKeyDown={onEnter(confirm)}
+          helper={CODE_RULE}
+          error={errors.code}
+        >
+          <Timer role="timer" aria-label={`남은 시간 ${formatTime(secondsLeft)}`}>
+            {formatTime(secondsLeft)}
+          </Timer>
+          <ConfirmButton size="small" disabled={!canConfirm} aria-busy={verifying} onClick={confirm}>
+            확인
+          </ConfirmButton>
+        </AuthField>
       )}
     </>
   )

@@ -3,19 +3,24 @@ import { Viewer } from '@photo-sphere-viewer/core'
 import '@photo-sphere-viewer/core/index.css'
 import styled from 'styled-components'
 import { ApiError, apiUrl, request } from '../../api/client.js'
-import cameraIcon from '../../assets/school-map/roadview-camera.svg'
-import pinIcon from '../../assets/school-map/roadview-pin.svg'
+import cameraIcon from '../../assets/redesign/map/icon-camera.svg'
+import chevronLeftIcon from '../../assets/redesign/map/icon-chevron-left.svg'
+import closeIcon from '../../assets/redesign/map/icon-close.svg'
 import Button from '../../components/Button.jsx'
+import { rdText } from '../../styles/theme.js'
+import MapIcon from './MapIcon.jsx'
 
+// 로드뷰 보기(R-04-2). 헤더 아래 전체를 글래스 카드로 채우고 그 위에 머리말·닫기·신고 바를 띄운다.
 const Page = styled.section`
   display: flex;
   min-height: 0;
-  height: calc(100dvh - 64px);
+  height: calc(100dvh - ${({ theme }) => theme.rd.layout.headerHeight});
   flex: 1;
-  padding: 16px 20px 20px;
-  background: ${({ theme }) => theme.schoolMap.color.background};
-  font-family: ${({ theme }) => theme.schoolMap.font.family};
-  color: ${({ theme }) => theme.schoolMap.color.text};
+  padding: ${({ theme }) => theme.rd.space.md} ${({ theme }) => theme.rd.space.lg} ${({ theme }) => theme.rd.space.lg};
+  font-family: ${({ theme }) => theme.rd.font.family};
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+
+  @media (max-width: 600px) { padding: ${({ theme }) => theme.rd.space.sm}; }
 `
 
 const ViewerPanel = styled.section`
@@ -24,8 +29,11 @@ const ViewerPanel = styled.section`
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-radius: 28px;
-  background: ${({ theme }) => theme.schoolMap.color.surface};
+  border: 1.5px solid ${({ theme }) => theme.rd.color.borderGlass};
+  border-radius: ${({ theme }) => theme.rd.radius.xl};
+  background: ${({ theme }) => theme.rd.gradient.mapCard};
+  box-shadow: ${({ theme }) => theme.rd.shadow.panel}, ${({ theme }) => theme.rd.shadow.highlight};
+  backdrop-filter: blur(10px);
 
   .psv-container { position: absolute; inset: 0; }
 `
@@ -40,18 +48,69 @@ const ViewerMount = styled.div`
   .psv-container:active { cursor: grabbing; }
 `
 
-const ExitButton = styled(Button)`
+const glassFloat = ({ theme }) => `
   position: absolute;
   z-index: 2;
-  top: 20px;
-  right: 24px;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  background: ${({ theme }) => theme.schoolMap.color.surface};
-  font-size: 18px;
+  border: 1px solid #ffffffcc;
+  background: ${theme.rd.color.glassStrong};
+  box-shadow: ${theme.rd.shadow.panel}, ${theme.rd.shadow.highlight};
+  backdrop-filter: blur(10px);
+`
 
-  @media (max-width: 600px) { right: 14px; }
+const RoadHeader = styled.header`
+  ${glassFloat}
+  top: ${({ theme }) => theme.rd.space.lg};
+  left: ${({ theme }) => theme.rd.space.lg};
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.rd.space.md};
+  max-width: calc(100% - 116px);
+  padding: 15px 28px 15px 15px;
+  border-radius: ${({ theme }) => theme.rd.radius.xl};
+
+  h2 { margin: 0; ${rdText('h3')} overflow-wrap: anywhere; }
+  p { margin: 2px 0 0; color: ${({ theme }) => theme.rd.color.textSecondary}; ${rdText('c1')} }
+
+  @media (max-width: 600px) {
+    top: ${({ theme }) => theme.rd.space.sm};
+    left: ${({ theme }) => theme.rd.space.sm};
+    gap: ${({ theme }) => theme.rd.space.xs};
+    max-width: calc(100% - 80px);
+    padding: 8px 16px 8px 8px;
+    h2 { ${rdText('b1Medium')} }
+  }
+`
+
+const IconButton = styled.button`
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: ${({ theme }) => theme.rd.radius.full};
+  background: transparent;
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  cursor: pointer;
+
+  &:hover { background: ${({ theme }) => theme.rd.color.brandSoft}; }
+  &:focus-visible { outline: 2px solid ${({ theme }) => theme.rd.color.borderFocus}; outline-offset: 2px; }
+`
+
+const CloseButton = styled(IconButton)`
+  ${glassFloat}
+  top: ${({ theme }) => theme.rd.space.lg};
+  right: ${({ theme }) => theme.rd.space.lg};
+  width: 44px;
+  height: 44px;
+
+  &:hover { background: ${({ theme }) => theme.rd.color.solid}; }
+
+  @media (max-width: 600px) {
+    top: ${({ theme }) => theme.rd.space.sm};
+    right: ${({ theme }) => theme.rd.space.sm};
+  }
 `
 
 const EmptyState = styled.div`
@@ -61,71 +120,52 @@ const EmptyState = styled.div`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 24px;
-  color: ${({ theme }) => theme.schoolMap.color.secondaryText};
+  gap: ${({ theme }) => theme.rd.space.sm};
+  padding: ${({ theme }) => theme.rd.space.lg};
+  color: ${({ theme }) => theme.rd.color.textSecondary};
   text-align: center;
   pointer-events: none;
 
-  img { width: 48px; height: 48px; }
-  p { margin: 0; font-size: 14px; line-height: 1.4; }
+  p { margin: 0; ${rdText('b2')} }
 `
 
 const ReportBar = styled.div`
-  position: absolute;
-  z-index: 2;
-  bottom: 24px;
+  ${glassFloat}
+  bottom: ${({ theme }) => theme.rd.space.lg};
   left: 50%;
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: ${({ theme }) => theme.rd.space.lg};
   max-width: calc(100% - 48px);
-  padding: 12px 12px 12px 24px;
-  border: 1px solid ${({ theme }) => theme.schoolMap.color.border};
-  border-radius: 999px;
-  background: ${({ theme }) => theme.schoolMap.color.surface};
+  padding: 10px 12px 10px 28px;
+  border-radius: ${({ theme }) => theme.rd.radius.full};
   transform: translateX(-50%);
 
+  p { margin: 0; color: ${({ theme }) => theme.rd.color.textPrimary}; ${rdText('b2')} }
+
   @media (max-width: 600px) {
-    right: 12px;
-    bottom: 12px;
-    left: 12px;
+    right: ${({ theme }) => theme.rd.space.sm};
+    bottom: ${({ theme }) => theme.rd.space.sm};
+    left: ${({ theme }) => theme.rd.space.sm};
     max-width: none;
     justify-content: space-between;
     gap: 10px;
-    padding: 10px 12px;
+    padding: 8px 8px 8px 16px;
     transform: none;
-  }
-`
 
-const ReportInfo = styled.div`
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 12px;
-
-  img { width: 24px; height: 24px; flex: 0 0 auto; }
-  p { margin: 0; }
-  p + p { margin-top: 2px; color: ${({ theme }) => theme.schoolMap.color.secondaryText}; font-size: 13px; }
-
-  @media (max-width: 600px) {
-    gap: 8px;
-    font-size: 13px;
-    img { width: 20px; height: 20px; }
-    p + p { font-size: 11px; }
+    p { ${rdText('c1')} }
   }
 `
 
 const ReportButton = styled(Button)`
-  min-width: 120px;
+  min-width: 167px;
   min-height: 40px;
-  padding: 0 18px;
-  font-size: 14px;
+  padding: 0 20px;
+  ${rdText('b2Medium')}
 
   @media (max-width: 600px) {
     min-width: 0;
-    padding-inline: 12px;
-    font-size: 12px;
+    padding-inline: 14px;
   }
 `
 
@@ -154,7 +194,7 @@ function queueRotation(pending, viewerRef, deltaYaw, deltaPitch) {
   })
 }
 
-export default function RoomRoadviewPage({ room, roomId, onExit, onReport }) {
+export default function RoomRoadviewPage({ room, roomId, placeName, onExit, onReport }) {
   const containerRef = useRef(null)
   const viewerRef = useRef(null)
   const dragRef = useRef(null)
@@ -292,21 +332,22 @@ export default function RoomRoadviewPage({ room, roomId, onExit, onReport }) {
             onLostPointerCapture={endDrag}
           />
         )}
-        <ExitButton size="small" variant="neutral" aria-label="로드뷰 나가기" onClick={onExit}>×</ExitButton>
+        <RoadHeader>
+          <IconButton type="button" aria-label="지도로 돌아가기" onClick={onExit}><MapIcon $src={chevronLeftIcon} $size={24} /></IconButton>
+          <div>
+            <h2>{roomName} 로드뷰</h2>
+            {placeName && <p>{placeName}</p>}
+          </div>
+        </RoadHeader>
+        <CloseButton type="button" aria-label="로드뷰 나가기" onClick={onExit}><MapIcon $src={closeIcon} $size={22} /></CloseButton>
         {stateMessage && (
           <EmptyState role={loadState === 'failed' || loadState === 'requestFailed' ? 'alert' : 'status'}>
-            <img src={cameraIcon} alt="" />
+            <MapIcon $src={cameraIcon} $size={48} />
             <p>{stateMessage}</p>
           </EmptyState>
         )}
         <ReportBar>
-          <ReportInfo>
-            <img src={pinIcon} alt="" />
-            <div>
-              <p>불편한 점이 있나요?</p>
-              <p>이 장소의 문제를 신고할 수 있어요.</p>
-            </div>
-          </ReportInfo>
+          <p>사진에서 불편한 곳을 확인했다면 바로 신고할 수 있어요.</p>
           <ReportButton fullWidth={false} onClick={onReport}>불편 신고하기</ReportButton>
         </ReportBar>
       </ViewerPanel>

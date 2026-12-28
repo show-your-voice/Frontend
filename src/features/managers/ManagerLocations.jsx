@@ -1,11 +1,12 @@
 import styled from 'styled-components'
 import LocationTag from '../../components/LocationTag.jsx'
 
+// 장소 배지(피그마 Place Badge)를 8px 간격으로 줄바꿈하며 나열한다.
 const Locations = styled.ul`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: ${({ theme }) => theme.manager.layout.tagGap};
+  gap: ${({ theme }) => theme.rd.space.xs};
   margin: 0;
   padding: 0;
   list-style: none;

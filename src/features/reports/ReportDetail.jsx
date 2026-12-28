@@ -1,108 +1,100 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
-import OutlineButton from '../../components/OutlineButton.jsx'
-import StatusBadge from '../../components/StatusBadge.jsx'
+import Button from '../../components/Button.jsx'
+import { rdText } from '../../styles/theme.js'
+import chevronLeftIcon from '../../assets/redesign/reports/icon-chevron-left.svg'
 import ReportAttachments from './ReportAttachments.jsx'
 import ReportDeleteModal from './ReportDeleteModal.jsx'
 import ReportInfoList from './ReportInfoList.jsx'
 import ReportStatusTimeline from './ReportStatusTimeline.jsx'
+import { focusRing, MaskIcon } from './reportStyles.js'
 
+// 피그마 Report Detail Panel 내용: 항목 간격 16px. 버튼 영역은 패널 아래쪽에 붙는다.
 const Panel = styled.article`
   display: flex;
   flex-direction: column;
+  gap: ${({ theme }) => theme.rd.space.md};
+  flex: 1 0 auto;
   width: 100%;
-  max-width: ${({ theme }) => theme.report.detail.width};
-  min-height: ${({ theme }) => theme.report.detail.minHeight};
-  padding: 0 ${({ theme }) => theme.space[6]} ${({ theme }) => theme.report.detail.paddingBottom};
-  background: ${({ theme }) => theme.report.color.surface};
-
-  @media (max-width: ${({ theme }) => theme.report.detail.compactBreakpoint}) {
-    min-height: 100dvh;
-  }
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  font-family: ${({ theme }) => theme.rd.font.family};
 `
 
 const BackButton = styled.button`
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  gap: ${({ theme }) => theme.space[2]};
-  min-height: ${({ theme }) => theme.report.detail.backHeight};
-  margin: 0 0 ${({ theme }) => theme.report.detail.headerGap};
+  gap: 4px;
   padding: 0;
   border: 0;
   background: transparent;
-  color: ${({ theme }) => theme.report.color.body};
-  font-size: ${({ theme }) => theme.report.font.body};
-  line-height: ${({ theme }) => theme.report.font.lineHeight};
+  color: ${({ theme }) => theme.rd.color.textSecondary};
+  font-family: inherit;
+  ${rdText('b2')}
   cursor: pointer;
 
-  svg { width: ${({ theme }) => theme.report.overview.iconSize}; }
-  &:hover { color: ${({ theme }) => theme.report.color.focus}; }
-  &:active {
-    color: ${({ theme }) => theme.report.color.focus};
-    text-decoration: underline;
-  }
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.report.color.focus};
-    outline-offset: 3px;
-  }
+  &:hover, &:active { color: ${({ theme }) => theme.rd.color.textLink}; }
+  ${focusRing}
 `
 
 const Heading = styled.h1`
-  margin: ${({ theme }) => theme.space[4]} 0 ${({ theme }) => theme.space[8]};
+  margin: 0;
+  padding: 10px 0 18px;
   outline: none;
-  color: ${({ theme }) => theme.report.color.title};
-  font-size: ${({ theme }) => theme.report.detail.titleSize};
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  font-size: 18px;
   font-weight: 600;
-  line-height: ${({ theme }) => theme.report.font.lineHeight};
+  line-height: 26px;
   word-break: keep-all;
   overflow-wrap: anywhere;
-
-  @media (max-width: ${({ theme }) => theme.report.detail.compactBreakpoint}) {
-    font-size: ${({ theme }) => theme.report.font.heading};
-  }
 `
 
-const Content = styled.div`
+// 진행 단계 · 상태 변경 · 구분선 · 정보 행을 10px 간격으로 쌓는다.
+const InfoCard = styled.div`
   display: grid;
-  gap: ${({ theme }) => theme.space[8]};
+  gap: 10px;
 `
 
-const History = styled.div`
-  margin-bottom: ${({ theme }) => theme.space[6]};
+const Divider = styled.hr`
+  width: 100%;
+  height: 1px;
+  margin: 20px 0 0;
+  border: 0;
+  background: #1b1a3f14;
+`
+
+const ContentCard = styled.div`
+  display: grid;
+  gap: 14px;
 `
 
 const Description = styled.p`
   margin: 0;
-  color: ${({ theme }) => theme.report.color.title};
-  font-size: ${({ theme }) => theme.report.detail.bodySize};
-  line-height: ${({ theme }) => theme.report.font.lineHeight};
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  ${rdText('b2')}
   white-space: pre-wrap;
   word-break: keep-all;
   overflow-wrap: anywhere;
-
-  @media (max-width: ${({ theme }) => theme.report.detail.compactBreakpoint}) {
-    font-size: ${({ theme }) => theme.report.font.body};
-  }
 `
 
+// 왼쪽 3px 브랜드색 막대와 12px 라벨
 const Improvement = styled.aside`
-  padding-left: ${({ theme }) => theme.report.detail.improvementPadding};
-  border-left: 4px solid ${({ theme }) => theme.report.color.accent};
-  font-size: ${({ theme }) => theme.report.font.body};
-  line-height: ${({ theme }) => theme.report.font.lineHeight};
+  display: grid;
+  gap: 2px;
+  padding: 0 0 6px 12px;
+  border-left: 3px solid ${({ theme }) => theme.rd.color.brand};
 
   h2 {
-    margin: 0 0 ${({ theme }) => theme.space[1]};
-    color: ${({ theme }) => theme.report.color.focus};
-    font-size: inherit;
-    font-weight: 400;
+    margin: 0;
+    color: ${({ theme }) => theme.rd.color.textLink};
+    ${rdText('c1')}
   }
 
   p {
     margin: 0;
-    color: ${({ theme }) => theme.report.color.body};
+    color: ${({ theme }) => theme.rd.color.textPrimary};
+    ${rdText('b2')}
     white-space: pre-wrap;
     word-break: keep-all;
     overflow-wrap: anywhere;
@@ -111,9 +103,17 @@ const Improvement = styled.aside`
 
 const Actions = styled.div`
   display: grid;
-  gap: ${({ theme }) => theme.space[2]};
+  gap: ${({ theme }) => theme.rd.space.xs};
   margin-top: auto;
-  padding-top: ${({ theme }) => theme.space[8]};
+  padding-top: ${({ theme }) => theme.rd.space.md};
+`
+
+const Notice = styled.p`
+  margin: auto 0 0;
+  padding-top: ${({ theme }) => theme.rd.space.md};
+  color: ${({ theme }) => theme.rd.color.textSecondary};
+  ${rdText('c1')}
+  text-align: center;
 `
 
 export default function ReportDetail({ report, onBack, onDelete, onAddCoAssignee, statusControls }) {
@@ -126,26 +126,22 @@ export default function ReportDetail({ report, onBack, onDelete, onAddCoAssignee
   return (
     <Panel aria-labelledby="report-detail-heading">
       <BackButton type="button" onClick={onBack}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-          <path d="m15 5-7 7 7 7" />
-        </svg>
+        <MaskIcon $src={chevronLeftIcon} $size={16} aria-hidden="true" />
         목록으로
       </BackButton>
-      <header>
-        <StatusBadge tone={report.status.tone} large>{report.status.label}</StatusBadge>
-        <Heading id="report-detail-heading" ref={headingRef} tabIndex={-1}>{report.title}</Heading>
-      </header>
-      <History>
+      <Heading id="report-detail-heading" ref={headingRef} tabIndex={-1}>{report.title}</Heading>
+      <InfoCard>
         <ReportStatusTimeline
           currentStatus={report.status.tone}
           receivedAt={report.receivedAt}
           startedAt={report.startedAt}
           completedAt={report.completedAt}
         />
-      </History>
-      <Content>
-        <ReportInfoList {...report} author={report.authorDisplay ?? report.author} onAddCoAssignee={onAddCoAssignee} />
         {statusControls}
+        <Divider />
+        <ReportInfoList {...report} author={report.authorDisplay ?? report.author} onAddCoAssignee={onAddCoAssignee} />
+      </InfoCard>
+      <ContentCard>
         <ReportAttachments photos={report.photos} />
         <Description>{report.content ?? report.description}</Description>
         {report.improvement && (
@@ -154,14 +150,16 @@ export default function ReportDetail({ report, onBack, onDelete, onAddCoAssignee
             <p>{report.improvement}</p>
           </Improvement>
         )}
-      </Content>
-      {(report.canEdit || onDelete) && (
+      </ContentCard>
+      {report.canEdit || onDelete ? (
         <Actions>
           {report.canEdit && (
-            <OutlineButton large onClick={() => navigate({ pathname: 'edit', search })}>게시물 수정</OutlineButton>
+            <Button variant="secondary" fullWidth onClick={() => navigate({ pathname: 'edit', search })}>게시물 수정</Button>
           )}
-          {onDelete && <OutlineButton danger large tonal onClick={() => setIsDeleteModalOpen(true)}>게시물 삭제</OutlineButton>}
+          {onDelete && <Button variant="danger" fullWidth onClick={() => setIsDeleteModalOpen(true)}>게시물 삭제</Button>}
         </Actions>
+      ) : (
+        <Notice>내가 작성한 게시물만 삭제할 수 있어요.</Notice>
       )}
       {isDeleteModalOpen && (
         <ReportDeleteModal onCancel={() => setIsDeleteModalOpen(false)} onConfirm={() => onDelete(report.id)} />

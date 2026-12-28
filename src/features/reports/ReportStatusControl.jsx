@@ -1,86 +1,75 @@
 import { useId, useRef, useState } from 'react'
 import styled from 'styled-components'
 import Modal from '../../components/Modal.jsx'
-import { reportStatuses } from './reportApi.js'
+import { rdText } from '../../styles/theme.js'
+import { DialogActions, DialogButton, DialogError } from './reportStyles.js'
+
+// 조사(으로/로)가 단계마다 달라 문구를 직접 둔다.
+const nextStepLabels = {
+  IN_PROGRESS: '처리 중으로 변경',
+  RESOLVED: '처리 완료로 변경',
+}
 
 const nextStatusByCode = {
   UNRESOLVED: 'IN_PROGRESS',
   IN_PROGRESS: 'RESOLVED',
 }
 
+// 피그마 Next Step Button: 다음 단계로만 바꿀 수 있으므로 버튼 하나(높이 32px, 브랜드색 10% 바탕)만 둔다.
 const Section = styled.section`
+  display: grid;
+  gap: ${({ theme }) => theme.rd.space.xs};
+
   h2 {
-    margin: 0 0 ${({ theme }) => theme.space[3]};
-    font-size: ${({ theme }) => theme.report.font.mobileBody};
-    font-weight: 500;
-    line-height: ${({ theme }) => theme.report.font.lineHeight};
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 `
 
-const Options = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: ${({ theme }) => theme.space[1]};
-  padding: ${({ theme }) => theme.space[1]};
-  border-radius: ${({ theme }) => theme.report.radius.card};
-  background: ${({ theme }) => theme.report.color.detailSurface};
-`
-
-const Option = styled.button`
-  min-height: ${({ theme }) => theme.report.detail.backHeight};
-  padding: ${({ theme }) => theme.space[1]};
+const NextStepButton = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 32px;
+  padding: ${({ theme }) => theme.rd.space.xs};
   border: 0;
-  border-radius: ${({ theme }) => theme.space[3]};
-  background: transparent;
-  color: ${({ theme }) => theme.report.color.body};
-  font-size: ${({ theme }) => theme.report.font.mobileSmall};
-  line-height: ${({ theme }) => theme.report.font.lineHeight};
-  word-break: keep-all;
+  border-radius: ${({ theme }) => theme.rd.space.sm};
+  background: #5558de1a;
+  color: ${({ theme }) => theme.rd.color.textLink};
+  font-family: inherit;
+  ${rdText('c1Medium')}
   cursor: pointer;
+  transition: background-color 0.15s ease;
 
-  &:disabled {
-    color: ${({ theme }) => theme.report.color.muted};
-    cursor: default;
-  }
-
-  &[aria-current="true"] {
-    background: ${({ theme }) => theme.report.color.surface};
-    color: ${({ theme }) => theme.report.color.focus};
-  }
-
-  &:hover:enabled {
-    background: ${({ theme }) => theme.report.color.hover};
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.report.color.focus};
-    outline-offset: -2px;
-  }
-`
-
-const Actions = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: ${({ theme }) => theme.report.modal.actionGap};
-  margin-top: ${({ theme }) => theme.report.modal.actionMargin};
-`
-
-const Action = styled.button`
-  min-height: ${({ theme }) => theme.report.detail.deleteHeight};
-  padding: ${({ theme }) => theme.space[2]};
-  border: 0;
-  border-radius: ${({ theme }) => theme.radius.full};
-  background: ${({ theme, $primary }) => $primary ? theme.report.color.focus : theme.report.modal.color.cancel};
-  color: ${({ theme, $primary }) => $primary ? theme.report.color.surface : theme.report.color.title};
-  font: inherit;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.report.color.focus};
-    outline-offset: 3px;
-  }
-
+  &:hover:not(:disabled) { background: #5558de2e; }
   &:disabled { cursor: wait; opacity: 0.6; }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.rd.color.borderFocus};
+    outline-offset: 2px;
+  }
+`
+
+// 피그마 Next Step Note: 처리 완료 뒤에는 버튼 자리에 안내 문구만 보인다.
+const NextStepNote = styled.p`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  margin: 0;
+  color: ${({ theme }) => theme.rd.color.textSecondary};
+  ${rdText('c1')}
+`
+
+const ErrorMessage = styled.p`
+  margin: 0;
+  color: ${({ theme }) => theme.rd.color.danger};
+  ${rdText('c1Medium')}
+  word-break: keep-all;
 `
 
 export default function ReportStatusControl({ currentStatus, onChange }) {
@@ -128,40 +117,32 @@ export default function ReportStatusControl({ currentStatus, onChange }) {
     setIsConfirming(false)
   }
 
+
   return (
-    <Section aria-labelledby={titleId}>
+    <Section aria-labelledby={titleId} aria-busy={isSaving}>
       <h2 id={titleId}>처리 상태 변경</h2>
-      <Options aria-busy={isSaving}>
-        {reportStatuses.map(({ code, label }) => {
-          const isCurrent = code === currentStatus
-          return (
-            <Option
-              key={code}
-              type="button"
-              aria-current={isCurrent ? 'true' : undefined}
-              disabled={code !== nextStatus || isSaving}
-              onClick={() => select(code)}
-            >
-              {label}{isCurrent && ' · 현재'}
-            </Option>
-          )
-        })}
-      </Options>
-      {!isConfirming && errorMessage && <p role="alert">{errorMessage}</p>}
+      {nextStatus ? (
+        <NextStepButton type="button" disabled={isSaving} onClick={() => select(nextStatus)}>
+          {isSaving && !isConfirming ? '저장 중…' : nextStepLabels[nextStatus]}
+        </NextStepButton>
+      ) : (
+        <NextStepNote>처리가 완료된 신고예요</NextStepNote>
+      )}
+      {!isConfirming && errorMessage && <ErrorMessage role="alert">{errorMessage}</ErrorMessage>}
       {isConfirming && (
         <Modal
-          title="처리 완료로 바꿀까요?"
-          description="처리 완료일이 오늘 날짜로 기록돼요."
+          title="처리 완료로 변경할까요?"
+          description="변경하면 신고가 처리 완료 상태로 표시돼요."
           onClose={cancel}
           initialFocusRef={cancelRef}
         >
-          {errorMessage && <p role="alert">{errorMessage}</p>}
-          <Actions>
-            <Action type="button" ref={cancelRef} disabled={isSaving} onClick={cancel}>취소</Action>
-            <Action type="button" $primary disabled={isSaving} onClick={() => save('RESOLVED')}>
-              {isSaving ? '저장 중…' : '완료로 변경'}
-            </Action>
-          </Actions>
+          {errorMessage && <DialogError role="alert">{errorMessage}</DialogError>}
+          <DialogActions>
+            <DialogButton variant="secondary" ref={cancelRef} disabled={isSaving} onClick={cancel}>취소</DialogButton>
+            <DialogButton disabled={isSaving} onClick={() => save('RESOLVED')}>
+              {isSaving ? '변경 중…' : '변경하기'}
+            </DialogButton>
+          </DialogActions>
         </Modal>
       )}
     </Section>

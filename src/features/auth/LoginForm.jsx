@@ -1,5 +1,7 @@
-import TextField from '../../components/TextField.jsx'
-import AuthLayout from './AuthLayout.jsx'
+import lockIcon from '../../assets/redesign/auth/icon-lock.svg'
+import userIcon from '../../assets/redesign/auth/icon-user.svg'
+import AuthField from './AuthField.jsx'
+import AuthLayout, { AuthLink } from './AuthLayout.jsx'
 import { login } from './authApi.js'
 import { loginErrorsFrom, validateLogin } from './authValidation.js'
 import useAuthForm from './useAuthForm.js'
@@ -19,33 +21,34 @@ export default function LoginForm({ onLogin, onSignupClick }) {
 
   return (
     <AuthLayout
+      variant="login"
       title="로그인"
-      description="아이디와 비밀번호를 입력해 주세요."
       submitLabel="로그인"
       submitting={submitting}
       formError={errors.form}
-      footerText="아직 계정이 없나요?"
-      footerActionLabel="회원가입"
-      onFooterAction={onSignupClick}
+      links={<AuthLink onClick={onSignupClick}>회원가입</AuthLink>}
       onSubmit={handleSubmit}
     >
-      <TextField
+      {/* 시안은 이메일 칸이지만 로그인 API가 아이디(loginId)를 받으므로 아이디 칸으로 둔다. */}
+      <AuthField
         id="login-id"
         name="loginId"
         label="아이디"
-        placeholder="아이디를 입력하세요"
+        icon={userIcon}
+        placeholder="아이디"
         autoComplete="username"
         value={values.loginId}
         onChange={handleChange}
         error={errors.loginId}
-        invalid={Boolean(errors.loginId || errors.failure)}
       />
-      <TextField
+      {/* 로그인 실패(R-01-1)는 비밀번호 칸만 오류 테두리와 문구로 보인다. */}
+      <AuthField
         id="login-password"
         name="password"
         type="password"
         label="비밀번호"
-        placeholder="비밀번호를 입력하세요"
+        icon={lockIcon}
+        placeholder="비밀번호"
         autoComplete="current-password"
         value={values.password}
         onChange={handleChange}

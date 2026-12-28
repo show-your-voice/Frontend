@@ -1,49 +1,48 @@
 import { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
-import sparkle from '../../assets/auth/sparkle.svg'
+import { rdText } from '../../styles/theme.js'
+import { placePill } from './mapStyles.js'
 import PlaceDropdown from './PlaceDropdown.jsx'
 import CreativeFloorPlan from './CreativeFloorPlan.jsx'
 import { getPreviewFloorPlan } from './floorPlanRooms.js'
 import { buildingFloorPattern } from './schoolMapPreviewData.js'
+import sparkle from '../../assets/redesign/map/sparkle.svg'
+import minusIcon from '../../assets/redesign/map/icon-minus.svg'
+import plusIcon from '../../assets/redesign/map/icon-plus.svg'
 
 const MapArea = styled.section`
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  padding: ${({ $hasFloorPlan, $management }) => $hasFloorPlan && !$management ? '10px' : '0'};
+  font-family: ${({ theme }) => theme.rd.font.family};
 `
 
 const MapHeader = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 20px;
+  gap: ${({ theme }) => theme.rd.space.xs};
+  min-height: 48px;
+  margin-bottom: ${({ theme }) => theme.rd.space.md};
 
-  h1 { margin: 0 auto 0 0; font-size: ${({ theme }) => theme.schoolMap.font.heading}; font-weight: ${({ theme }) => theme.schoolMap.font.headingWeight}; line-height: 1.4; }
-  h1 img { display: inline-block; width: 19.2px; height: 19.2px; margin-left: 8px; vertical-align: middle; }
+  @media (max-width: 720px) { flex-wrap: wrap; }
+`
 
-  @media (max-width: 720px) { flex-wrap: wrap; h1 { width: 100%; } }
+// 화면 제목은 시안에 보이지 않지만 스크린 리더용으로 남긴다.
+const VisuallyHidden = styled.h1`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 `
 
 const Chip = styled.button`
-  box-sizing: border-box;
-  flex: 0 0 auto;
-  padding: ${({ theme }) => theme.reportForm.layout.chipPaddingBlock} ${({ theme }) => theme.reportForm.layout.chipPaddingInline};
-  border-radius: 999px;
-  border: 0;
-  background: ${({ theme }) => theme.schoolMap.color.chip};
-  color: ${({ theme }) => theme.schoolMap.color.secondaryText};
-  font: inherit;
-  font-size: ${({ theme }) => theme.schoolMap.font.label};
-  font-weight: ${({ theme }) => theme.schoolMap.font.labelWeight};
-  line-height: ${({ theme }) => theme.auth.font.lineHeight};
-  white-space: nowrap;
-  cursor: pointer;
+  ${placePill}
 
-  &[aria-pressed='true'] { background: ${({ theme }) => theme.schoolMap.color.selected}; color: ${({ theme }) => theme.schoolMap.color.accentText}; }
   &:disabled { opacity: 0.5; cursor: default; }
-  &:focus-visible { outline: 2px solid ${({ theme }) => theme.schoolMap.color.focus}; outline-offset: 3px; }
 `
 
 const PlanViewport = styled.div`
@@ -51,18 +50,21 @@ const PlanViewport = styled.div`
   display: flex;
   flex: 1;
   min-height: ${({ $management }) => $management ? '300px' : '0'};
+  overflow: hidden;
+  border: 1.5px solid ${({ theme }) => theme.rd.color.borderGlass};
+  border-radius: ${({ theme }) => theme.rd.radius.xl};
+  background: ${({ theme }) => theme.rd.gradient.mapCard};
+  box-shadow: ${({ theme }) => theme.rd.shadow.panel}, ${({ theme }) => theme.rd.shadow.highlight};
+  backdrop-filter: blur(10px);
 `
 
 const PlanFrame = styled.div`
+  position: relative;
+  z-index: 1;
   flex: 1;
   width: 100%;
   min-height: 0;
   overflow: auto;
-  scrollbar-gutter: ${({ $hasFloorPlan }) => $hasFloorPlan ? 'stable' : 'auto'};
-  background: ${({ theme }) => theme.schoolMap.color.surface};
-  ${({ $management }) => $management && `
-    border-radius: 28px;
-  `}
 
   @media (max-width: 980px) {
     min-height: ${({ $hasFloorPlan, $management }) => $hasFloorPlan && !$management ? 'max(264px, calc(100dvh - 216px))' : '280px'};
@@ -73,41 +75,111 @@ const EmptyPlan = styled.div`
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 172px;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  color: ${({ theme }) => theme.schoolMap.color.mutedText};
+  gap: ${({ theme }) => theme.rd.space.sm};
+  padding: ${({ theme }) => theme.rd.space.lg};
+  color: ${({ theme }) => theme.rd.color.textSecondary};
+  ${rdText('b2Medium')}
+  text-align: center;
 `
 
+// 평면도 오른쪽 아래 크기 조절바: 흰 알약 안에 원형 −/+ 버튼과 현재 배율.
 const ZoomControls = styled.div`
   position: absolute;
   z-index: 1;
-  inset-inline-end: 20px;
-  inset-block-end: 20px;
+  inset-inline-end: ${({ theme }) => theme.rd.space.lg};
+  inset-block-end: 24px;
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: ${({ theme }) => theme.rd.radius.full};
+  background: ${({ theme }) => theme.rd.color.glassStrong};
+  box-shadow: 0 4px 12px #1a1a661a;
+
+  /* 좁은 화면에서는 범례와 겹치지 않게 범례 위로 올린다. */
+  @media (max-width: 600px) {
+    inset-inline-end: ${({ theme }) => theme.rd.space.sm};
+    inset-block-end: 60px;
+  }
+`
+
+const ZoomButton = styled.button`
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: ${({ theme }) => theme.rd.color.pin.low};
+  cursor: pointer;
+
+  img { width: 16px; height: 16px; }
+  &:hover:not(:disabled) { background: ${({ theme }) => theme.rd.color.borderStrong}; }
+  &:disabled { opacity: 0.4; cursor: default; }
+  &:focus-visible { outline: 2px solid ${({ theme }) => theme.rd.color.borderFocus}; outline-offset: 2px; }
+`
+
+const ZoomValue = styled.button`
+  min-width: 48px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  ${rdText('b2Medium')}
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid ${({ theme }) => theme.rd.color.borderFocus}; outline-offset: 2px; border-radius: 4px; }
+`
+
+// 지도 카드 위쪽 양옆의 반짝이 장식
+const Sparkle = styled.img`
+  position: absolute;
+  z-index: 0;
+  top: 22%;
+  width: ${({ $size }) => $size}px;
+  height: ${({ $size }) => $size}px;
+  pointer-events: none;
+  ${({ $side }) => $side === 'left' ? 'left: 4%;' : 'right: 4%; top: calc(22% - 12px);'}
 `
 
 const Legend = styled.p`
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: ${({ theme }) => theme.rd.space.lg};
+  inset-block-end: 28px;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: 8px 0 0;
-  color: ${({ theme }) => theme.schoolMap.color.mutedText};
-  font-size: ${({ theme }) => theme.schoolMap.font.caption};
+  align-items: center;
+  gap: ${({ theme }) => theme.rd.space.sm};
+  margin: 0;
+  padding: ${({ theme }) => theme.rd.space.xs} ${({ theme }) => theme.rd.space.md};
+  border-radius: ${({ theme }) => theme.rd.radius.full};
+  background: ${({ theme }) => theme.rd.color.glassStrong};
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  ${rdText('c1Medium')}
+  pointer-events: none;
+
+  @media (max-width: 600px) {
+    inset-inline-start: ${({ theme }) => theme.rd.space.sm};
+    inset-block-end: ${({ theme }) => theme.rd.space.sm};
+  }
 `
 
 const LegendItem = styled.span`
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  color: ${({ theme }) => theme.schoolMap.color.secondaryText};
+  gap: 6px;
 
   &::before {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    background: ${({ theme, $level }) => theme.schoolMap.color.reportCount[$level]};
+    background: ${({ theme, $level }) => theme.rd.color.pin[$level]};
     content: '';
   }
 `
@@ -188,12 +260,18 @@ export default function FloorPlan({
   return (
     <MapArea $hasFloorPlan={hasFloorPlan} $management={management}>
       <MapHeader>
-        <h1>{management ? <>교내 지도 커스텀<img src={sparkle} alt="" /></> : '교내 지도 ✦'}</h1>
+        <VisuallyHidden>{management ? '교내 지도 커스텀' : '교내 지도'}</VisuallyHidden>
         {floorPlaces.length > 0 && <PlaceDropdown places={floorPlaces} selectedPlaceId={selectedPlaceId} onSelect={onPlaceChange} />}
-        {quickPlaces.map((place) => <Chip key={place.id} type="button" aria-pressed={place.id === selectedPlaceId} onClick={() => onPlaceChange(place.id)}>{place.name}</Chip>)}
+        {quickPlaces.map((place) => <Chip key={place.id} type="button" $selected={place.id === selectedPlaceId} aria-pressed={place.id === selectedPlaceId} onClick={() => onPlaceChange(place.id)}>{place.name}</Chip>)}
       </MapHeader>
       <PlanViewport ref={frameRef} $management={management}>
         {mapActions}
+        {hasFloorPlan && (
+          <>
+            <Sparkle src={sparkle} alt="" $side="left" $size={18} />
+            <Sparkle src={sparkle} alt="" $side="right" $size={24} />
+          </>
+        )}
         <PlanFrame $hasFloorPlan={hasFloorPlan} $management={management} aria-label={`${selectedPlace?.name ?? '선택한 장소'} 평면도`}>
           {hasFloorPlan ? (
             <CreativeFloorPlan
@@ -218,13 +296,13 @@ export default function FloorPlan({
         </PlanFrame>
         {hasFloorPlan && !management && (
           <ZoomControls role="group" aria-label="평면도 확대 및 축소">
-            <Chip type="button" aria-label="축소" disabled={zoom === minZoom} onClick={zoomOut}>−</Chip>
-            <Chip type="button" aria-label={`현재 ${zoomLabel}%, 기본 크기로 되돌리기`} onClick={() => setZoom(defaultZoom)}>{zoomLabel}%</Chip>
-            <Chip type="button" aria-label="확대" disabled={zoom === maxZoom} onClick={zoomIn}>+</Chip>
+            <ZoomButton type="button" aria-label="축소" disabled={zoom === minZoom} onClick={zoomOut}><img src={minusIcon} alt="" width="16" height="16" /></ZoomButton>
+            <ZoomValue type="button" aria-label={`현재 ${zoomLabel}%, 기본 크기로 되돌리기`} onClick={() => setZoom(defaultZoom)}>{zoomLabel}%</ZoomValue>
+            <ZoomButton type="button" aria-label="확대" disabled={zoom === maxZoom} onClick={zoomIn}><img src={plusIcon} alt="" width="16" height="16" /></ZoomButton>
           </ZoomControls>
         )}
+        <Legend><LegendItem $level="low">1~2건</LegendItem><LegendItem $level="mid">3~4건</LegendItem><LegendItem $level="high">5건 이상</LegendItem></Legend>
       </PlanViewport>
-      {hasFloorPlan && !management && <Legend><LegendItem $level="low">1–2건</LegendItem><LegendItem $level="mid">3–4건</LegendItem><LegendItem $level="high">5건 이상</LegendItem></Legend>}
     </MapArea>
   )
 }

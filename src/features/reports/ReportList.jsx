@@ -4,6 +4,7 @@ import FilterChip from '../../components/FilterChip.jsx'
 import OutlineButton from '../../components/OutlineButton.jsx'
 import Pagination from '../../components/Pagination.jsx'
 import ReportCard from './ReportCard.jsx'
+import { rdText } from '../../styles/theme.js'
 
 const filters = [
   { value: 'all', label: '전체' },
@@ -12,20 +13,32 @@ const filters = [
   { value: 'completed', label: '처리 완료' },
 ]
 
+// 지도 오른쪽 사이드 패널(시안 Side Panel). 위에서 아래로 흐려지는 라일락 글래스.
 const Panel = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: ${({ theme }) => theme.rd.space.md};
+  box-sizing: border-box;
   width: 100%;
   max-width: 420px;
   height: 100%;
   min-height: 0;
   overflow-y: auto;
-  padding: ${({ theme }) => theme.space[6]};
-  border-radius: 28px;
-  background: ${({ theme }) => theme.report.color.surface};
+  scrollbar-width: thin;
+  scrollbar-color: #8f94f766 transparent;
+  padding: 36px ${({ theme }) => theme.rd.space.lg} ${({ theme }) => theme.rd.space.lg};
+  border: 1.5px solid ${({ theme }) => theme.rd.color.borderGlass};
+  border-radius: ${({ theme }) => theme.rd.radius.xl};
+  background: ${({ theme }) => theme.rd.gradient.sidePanel};
+  box-shadow: 0 12px 16px #1a1a6624, ${({ theme }) => theme.rd.shadow.highlight};
+  backdrop-filter: blur(10px);
+  font-family: ${({ theme }) => theme.rd.font.family};
+
+  @media (max-width: 980px) { max-width: none; }
 
   @media (max-width: ${({ theme }) => theme.report.layout.mobileBreakpoint}) {
-    padding: ${({ theme }) => theme.space[5]};
-    padding-bottom: ${({ theme }) => theme.space[8]};
-    border-radius: ${({ theme }) => theme.report.radius.card};
+    padding: ${({ theme }) => theme.rd.space.lg} ${({ theme }) => theme.rd.space.md} ${({ theme }) => theme.rd.space.xl};
+    border-radius: ${({ theme }) => theme.rd.radius.md};
   }
 `
 
@@ -34,40 +47,33 @@ const HeadingRow = styled.div`
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: ${({ theme }) => theme.space[2]};
-  margin-bottom: ${({ theme }) => theme.space[4]};
+  gap: ${({ theme }) => theme.rd.space.xs};
 `
 
 const Heading = styled.h2`
   display: flex;
   align-items: baseline;
-  gap: ${({ theme }) => theme.space[2]};
+  gap: ${({ theme }) => theme.rd.space.xs};
   margin: 0;
-  color: ${({ theme }) => theme.report.color.title};
-  font-size: 18px;
-  font-weight: 500;
-  line-height: ${({ theme }) => theme.report.font.lineHeight};
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  ${rdText('h3')}
+
+  &:focus-visible { outline: 2px solid ${({ theme }) => theme.rd.color.borderFocus}; outline-offset: 2px; }
 `
 
 const Count = styled.span`
-  color: ${({ theme }) => theme.report.color.accent};
-  font-weight: 400;
+  color: #24248c;
 `
 
 const Filters = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: ${({ theme }) => theme.space[2]};
-  margin-bottom: ${({ theme }) => theme.space[4]};
-
-  @media (max-width: ${({ theme }) => theme.report.layout.mobileBreakpoint}) {
-    gap: ${({ theme }) => theme.space[2]};
-  }
+  gap: ${({ theme }) => theme.rd.space.xs};
 `
 
 const List = styled.ul`
   display: grid;
-  gap: ${({ theme }) => theme.space[3]};
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -77,18 +83,22 @@ const List = styled.ul`
   }
 `
 
+// 빈 목록·로딩·오류 안내. 목록 영역 가운데에 놓는다.
 const State = styled.div`
   display: grid;
-  gap: ${({ theme }) => theme.space[4]};
-  padding: ${({ theme }) => theme.space[16]} ${({ theme }) => theme.space[4]};
-  color: ${({ theme }) => theme.report.color.muted};
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  gap: ${({ theme }) => theme.rd.space.md};
+  min-height: 172px;
+  padding: ${({ theme }) => theme.rd.space.lg} ${({ theme }) => theme.rd.space.md};
+  color: ${({ theme }) => theme.rd.color.textSecondary};
   text-align: center;
 `
 
 const StateMessage = styled.p`
   margin: 0;
-  font-size: 14px;
-  line-height: ${({ theme }) => theme.report.font.lineHeight};
+  ${rdText('b2Medium')}
 `
 
 export default function ReportList({

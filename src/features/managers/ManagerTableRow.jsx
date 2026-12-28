@@ -1,44 +1,42 @@
 import styled from 'styled-components'
+import { rdText } from '../../styles/theme.js'
 import ManagerLocations from './ManagerLocations.jsx'
 
+// 피그마 05 Data · Table Row(Type=Body): 위 경계선 1px + 위아래 16px 여백으로 장소 배지 한 줄일 때 59px 높이가 된다.
 const Row = styled.tr`
-  height: ${({ theme }) => theme.manager.layout.rowHeight};
-
   > th,
   > td {
-    padding: ${({ theme }) => theme.space[6]}
-      ${({ theme }) => theme.manager.layout.cellPaddingInline};
-    border-top: 1px solid ${({ theme }) => theme.manager.color.border};
+    padding: ${({ theme }) => theme.rd.space.md} ${({ theme }) => theme.rd.space.lg};
+    border-top: 1px solid ${({ theme }) => theme.rd.color.border};
     vertical-align: middle;
-    font-weight: 400;
     text-align: left;
     overflow-wrap: anywhere;
   }
 
   > th {
-    font-weight: 500;
+    color: ${({ theme }) => theme.rd.color.textPrimary};
+    ${rdText('b1Medium')}
     word-break: keep-all;
   }
 
   > td:first-of-type {
-    color: ${({ theme }) => theme.manager.color.muted};
+    color: ${({ theme }) => theme.rd.color.textSecondary};
   }
 
-  @media (max-width: ${({ theme }) => theme.manager.layout.tabletBreakpoint}) {
+  @media (max-width: 1280px) {
     > th,
     > td {
-      padding-inline: ${({ theme }) => theme.space[6]};
+      padding-inline: ${({ theme }) => theme.rd.space.md};
     }
   }
 
-  @media (max-width: ${({ theme }) => theme.manager.layout.mobileBreakpoint}) {
+  @media (max-width: 640px) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     align-items: center;
-    gap: ${({ theme }) => theme.space[4]} ${({ theme }) => theme.space[3]};
-    height: auto;
-    padding: ${({ theme }) => theme.space[5]};
-    border-top: 1px solid ${({ theme }) => theme.manager.color.border};
+    gap: ${({ theme }) => theme.rd.space.sm};
+    padding: ${({ theme }) => theme.rd.space.md};
+    border-top: 1px solid ${({ theme }) => theme.rd.color.border};
 
     &:first-child {
       border-top: 0;

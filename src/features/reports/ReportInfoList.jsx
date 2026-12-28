@@ -1,71 +1,61 @@
 import styled from 'styled-components'
+import { rdText } from '../../styles/theme.js'
 
+// 피그마 Info Row: 80px 라벨(12px 보조색) + 12px 간격 + 14px 값. 행 간격 10px.
 const Info = styled.dl`
   display: grid;
-  gap: ${({ theme }) => theme.report.detail.infoRowGap};
+  gap: 10px;
   margin: 0;
-  padding: ${({ theme }) => theme.space[6]};
-  border-radius: ${({ theme }) => theme.report.radius.card};
-  background: ${({ theme }) => theme.report.color.detailSurface};
-  line-height: ${({ theme }) => theme.report.font.lineHeight};
 `
 
 const Row = styled.div`
   display: grid;
-  grid-template-columns: ${({ theme }) => theme.report.detail.infoLabelWidth} minmax(0, 1fr);
-  gap: ${({ theme }) => theme.space[6]};
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: ${({ theme }) => theme.rd.space.sm};
   align-items: baseline;
   word-break: keep-all;
   overflow-wrap: anywhere;
 
   dt {
-    color: ${({ theme }) => theme.report.color.body};
-    font-size: ${({ theme }) => theme.report.font.body};
+    color: ${({ theme }) => theme.rd.color.textSecondary};
+    font-size: 12px;
+    line-height: 18px;
   }
 
   dd {
     min-width: 0;
     margin: 0;
-    color: ${({ theme }) => theme.report.color.title};
-    font-size: ${({ theme }) => theme.report.font.body};
-  }
-
-  @media (max-width: ${({ theme }) => theme.report.detail.compactBreakpoint}) {
-    grid-template-columns: ${({ theme }) => theme.report.detail.mobileInfoLabelWidth} minmax(0, 1fr);
-    gap: ${({ theme }) => theme.space[4]};
-
-    dt { font-size: ${({ theme }) => theme.report.font.mobileBody}; }
-    dd { font-size: ${({ theme }) => theme.report.font.small}; }
+    color: ${({ theme }) => theme.rd.color.textPrimary};
+    ${rdText('b2')}
   }
 `
 
 const LocationPart = styled.span`
   display: inline-block;
   max-width: 100%;
-  margin-right: ${({ theme }) => theme.space[1]};
+  margin-right: 4px;
 `
 
 const ManagerValue = styled.span`
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: ${({ theme }) => theme.space[2]} ${({ theme }) => theme.space[4]};
+  gap: 4px ${({ theme }) => theme.rd.space.sm};
 `
 
 const AddManagerButton = styled.button`
-  min-height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
-  color: ${({ theme }) => theme.report.color.focus};
+  color: ${({ theme }) => theme.rd.color.textLink};
   font: inherit;
+  ${rdText('c1Medium')}
   white-space: nowrap;
   cursor: pointer;
 
-  &:hover { text-decoration: underline; }
-  &:active { color: ${({ theme }) => theme.report.color.selectedText}; text-decoration: underline; }
+  &:hover, &:active { text-decoration: underline; }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.report.color.focus};
+    outline: 2px solid ${({ theme }) => theme.rd.color.borderFocus};
     outline-offset: 3px;
   }
 `

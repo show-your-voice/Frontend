@@ -5,6 +5,7 @@ import { ApiError, request } from './api/client.js'
 import Header from './components/Header.jsx'
 import OutlineButton from './components/OutlineButton.jsx'
 import Toast from './components/Toast.jsx'
+import { rdText } from './styles/theme.js'
 import { fetchSession, logout } from './features/auth/authApi.js'
 import LoginForm from './features/auth/LoginForm.jsx'
 import { loginRedirectPath } from './features/auth/loginRedirect.js'
@@ -18,20 +19,21 @@ import RoomRoadviewPage from './features/school-map/RoomRoadviewPage.jsx'
 import { schoolMapPreviewData, splitPlacesByDisplayType } from './features/school-map/schoolMapPreviewData.js'
 import ReportForm from './features/reports/ReportForm.jsx'
 import ReportList from './features/reports/ReportList.jsx'
-import ManagerReportDetailPage from './features/reports/ManagerReportDetailPage.jsx'
+import ManagerReportDetailPanel from './features/reports/ManagerReportDetailPanel.jsx'
 import ReportDetailPanel from './features/reports/ReportDetailPanel.jsx'
 import { toReportFieldErrors } from './features/reports/reportFormValidation.js'
 import { createReport, fetchActivePlaceReports, fetchAssignedReports, fetchReportDetail, fetchReportPage, fetchRooms, paginateReports, reportStatuses, updateReport } from './features/reports/reportApi.js'
 import { mapReportPreviewData } from './features/reports/reportPreviewData.js'
 
+// 세션 확인·오류처럼 본문만 잠깐 보여 주는 화면. 배경은 body의 밤하늘을 그대로 쓴다.
 const ReportPage = styled.main`
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  min-height: calc(100dvh - 64px);
+  min-height: calc(100dvh - ${({ theme }) => theme.rd.layout.headerHeight});
   padding: ${({ theme }) => theme.report.layout.pagePadding};
-  background: ${({ theme }) => theme.report.color.background};
-  font-family: ${({ theme }) => theme.report.font.family};
+  color: ${({ theme }) => theme.rd.color.textOnScene};
+  font-family: ${({ theme }) => theme.rd.font.family};
   color-scheme: light;
 
   @media (max-width: ${({ theme }) => theme.report.layout.mobileBreakpoint}) {
@@ -40,43 +42,45 @@ const ReportPage = styled.main`
 `
 
 const SchoolMapLayout = styled.main`
-  height: calc(100dvh - 64px);
+  height: calc(100dvh - ${({ theme }) => theme.rd.layout.headerHeight});
   overflow: hidden;
-  background: ${({ theme }) => theme.schoolMap.color.background};
-  color: ${({ theme }) => theme.schoolMap.color.text};
-  font-family: ${({ theme }) => theme.schoolMap.font.family};
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  font-family: ${({ theme }) => theme.rd.font.family};
 
   @media (max-width: 980px) {
     height: auto;
-    min-height: calc(100dvh - 64px);
+    min-height: calc(100dvh - ${({ theme }) => theme.rd.layout.headerHeight});
     overflow: visible;
   }
 `
 
+// 왼쪽 지도(장소 알약 + 지도 카드)와 오른쪽 420px 사이드 패널. 1440 기준 좌우 40px 여백.
 const SchoolMapContent = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) 420px;
   gap: 20px;
   height: 100%;
-  padding: 8px 20px;
+  padding: ${({ theme }) => theme.rd.space.lg} ${({ theme }) => theme.rd.layout.pageInset} ${({ theme }) => theme.rd.space.md};
   overflow: hidden;
 
+  @media (max-width: 1200px) { padding-inline: ${({ theme }) => theme.rd.space.lg}; }
   @media (max-width: 980px) { height: auto; min-height: 100%; grid-template-columns: 1fr; overflow: visible; }
+  @media (max-width: 600px) { padding: ${({ theme }) => theme.rd.space.sm}; }
 `
 
 const RoomFilterChip = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: ${({ theme }) => theme.space[1]};
+  gap: 6px;
   max-width: 100%;
-  padding: ${({ theme }) => theme.space[1]} ${({ theme }) => theme.space[3]};
+  height: 30px;
+  padding: 0 ${({ theme }) => theme.rd.space.sm};
   border: 0;
-  border-radius: ${({ theme }) => theme.radius.full};
-  background: ${({ theme }) => theme.reportForm.color.optionActive};
-  color: ${({ theme }) => theme.reportForm.color.optionActiveText};
+  border-radius: ${({ theme }) => theme.rd.radius.full};
+  background: ${({ theme }) => theme.rd.color.brandSoft};
+  color: ${({ theme }) => theme.rd.color.indigo700};
   font: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  ${rdText('c1Medium')}
   cursor: pointer;
 
   span:first-child {
@@ -85,42 +89,45 @@ const RoomFilterChip = styled.button`
     white-space: nowrap;
   }
 
+  &:hover { background: ${({ theme }) => theme.rd.color.solid}; }
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.reportForm.color.optionActiveText};
+    outline: 2px solid ${({ theme }) => theme.rd.color.borderFocus};
     outline-offset: 2px;
   }
 `
 
 const PickRoomGuide = styled.div`
   position: fixed;
-  top: 10px;
+  top: calc(${({ theme }) => theme.rd.layout.headerHeight} + 12px);
   left: 50%;
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: ${({ theme }) => theme.toast.gap};
-  padding: 8px 8px 8px 20px;
-  border-radius: ${({ theme }) => theme.toast.radius};
-  background: ${({ theme }) => theme.toast.color.surface};
-  box-shadow: ${({ theme }) => theme.toast.color.shadow};
-  color: ${({ theme }) => theme.toast.color.text};
-  font-size: 14px;
-  font-weight: 500;
+  gap: ${({ theme }) => theme.rd.space.sm};
+  padding: 6px 6px 6px 20px;
+  border: 1px solid #ffffffcc;
+  border-radius: ${({ theme }) => theme.rd.radius.full};
+  background: ${({ theme }) => theme.rd.color.glassStrong};
+  box-shadow: ${({ theme }) => theme.rd.shadow.panel}, ${({ theme }) => theme.rd.shadow.highlight};
+  backdrop-filter: blur(10px);
+  color: ${({ theme }) => theme.rd.color.textPrimary};
+  ${rdText('b2Medium')}
   white-space: nowrap;
   transform: translateX(-50%);
 
   button {
-    padding: 4px 12px;
+    height: 32px;
+    padding: 0 14px;
     border: 0;
-    border-radius: ${({ theme }) => theme.radius.full};
-    background: ${({ theme }) => theme.reportForm.color.chip};
-    color: ${({ theme }) => theme.reportForm.color.chipText};
+    border-radius: ${({ theme }) => theme.rd.radius.full};
+    background: ${({ theme }) => theme.rd.color.brandSoft};
+    color: ${({ theme }) => theme.rd.color.indigo700};
     font: inherit;
     cursor: pointer;
   }
 
   button:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.toast.color.text};
+    outline: 2px solid ${({ theme }) => theme.rd.color.borderFocus};
     outline-offset: 2px;
   }
 
@@ -135,10 +142,10 @@ const PickRoomGuide = styled.div`
 const AssignedReportsToggle = styled.label`
   display: inline-flex;
   align-items: center;
-  gap: ${({ theme }) => theme.space[2]};
-  min-height: 44px;
-  color: ${({ theme }) => theme.report.color.body};
-  font-size: ${({ theme }) => theme.report.font.mobileSmall};
+  gap: ${({ theme }) => theme.rd.space.xs};
+  min-height: 32px;
+  color: ${({ theme }) => theme.rd.color.textSecondary};
+  ${rdText('c1Medium')}
   white-space: nowrap;
   cursor: pointer;
 
@@ -146,25 +153,26 @@ const AssignedReportsToggle = styled.label`
     appearance: none;
     display: grid;
     place-items: center;
-    width: ${({ theme }) => theme.space[5]};
-    height: ${({ theme }) => theme.space[5]};
+    width: 18px;
+    height: 18px;
     margin: 0;
-    border: 1px solid ${({ theme }) => theme.report.color.accent};
-    border-radius: ${({ theme }) => theme.radius.full};
+    border: 1.5px solid ${({ theme }) => theme.rd.color.borderStrong};
+    border-radius: 6px;
+    background: ${({ theme }) => theme.rd.color.solid};
     cursor: inherit;
   }
 
-  input:checked { background: ${({ theme }) => theme.report.color.accent}; }
+  input:checked { border-color: ${({ theme }) => theme.rd.color.brand}; background: ${({ theme }) => theme.rd.color.brand}; }
   input:checked::after {
     content: '';
     width: 8px;
     height: 5px;
-    border: solid ${({ theme }) => theme.report.color.surface};
+    border: solid ${({ theme }) => theme.rd.color.textOnBrand};
     border-width: 0 0 2px 2px;
     transform: translateY(-1px) rotate(-45deg);
   }
   input:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.report.color.focus};
+    outline: 2px solid ${({ theme }) => theme.rd.color.borderFocus};
     outline-offset: 2px;
   }
 
@@ -401,7 +409,7 @@ function SchoolMapPage() {
   return <SchoolMapContentPage key={String(usePreview)} usePreview={usePreview} />
 }
 
-function SchoolMapContentPage({ usePreview, renderReports, pickPlaceId, onPickRoom, onCancelPick }) {
+function SchoolMapContentPage({ usePreview, renderReports, listLocation = '/', pickPlaceId, onPickRoom, onCancelPick }) {
   const navigate = useNavigate()
   const location = useLocation()
   const { reportId: detailId } = useParams()
@@ -558,7 +566,7 @@ function SchoolMapContentPage({ usePreview, renderReports, pickPlaceId, onPickRo
   function selectPin(roomId) {
     setSelectedRoom(roomSelection?.id === roomId ? null : { id: roomId, placeId: selectedPlaceId, isLive })
     setSelectedStatus('all')
-    if (reportId) navigate('/')
+    if (reportId) navigate(listLocation)
   }
 
   if (roadviewRoom) {
@@ -567,6 +575,7 @@ function SchoolMapContentPage({ usePreview, renderReports, pickPlaceId, onPickRo
         <RoomRoadviewPage
           room={roadviewRoom}
           roomId={isLive ? roadviewRoom.id : undefined}
+          placeName={currentPlace?.name}
           onExit={() => setRoadviewRoom(null)}
           onReport={() => navigate('/reports/new', { state: { roomId: isLive ? roadviewRoom.id : undefined } })}
         />
@@ -586,14 +595,14 @@ function SchoolMapContentPage({ usePreview, renderReports, pickPlaceId, onPickRo
           onRetryPlaces={() => { setPlacesError(''); setPlacesAttempt((attempt) => attempt + 1) }}
           onRetryFloor={() => setFloorAttempt((attempt) => attempt + 1)}
         />
-        {renderReports ? renderReports({ placeId: selectedPlaceId, placeName: currentPlace?.name, roomId: roomSelection?.id }) : reportId ? (
+        {renderReports ? renderReports({ placeId: selectedPlaceId, placeName: currentPlace?.name, roomId: roomSelection?.id, reportId, onReportLoad: showReportLocation }) : reportId ? (
           <ReportDetailPanel
             reportId={reportId}
             onLoad={showReportLocation}
             onBack={() => navigate('/')}
             onDeleted={() => {
               setReportsAttempt((attempt) => attempt + 1)
-              navigate('/', { replace: true })
+              navigate('/', { replace: true, state: { toast: '게시물이 삭제됐어요' } })
             }}
           />
         ) : (
@@ -689,6 +698,8 @@ function ManagerReportsPage({ usePreview }) {
   const assignedOnly = searchParams.get('scope') !== 'all'
   const statusParam = searchParams.get('status')
   const selectedStatus = ['received', 'inProgress', 'completed'].includes(statusParam) ? statusParam : 'all'
+  // 상세에서 목록으로 돌아갈 때 필터(scope, status)를 유지한다.
+  const listLocation = { pathname: '/manager/reports', search: searchParams.toString() }
 
   function updateFilter(name, value) {
     const next = new URLSearchParams(searchParams)
@@ -698,7 +709,10 @@ function ManagerReportsPage({ usePreview }) {
   }
 
   return (
-    <SchoolMapContentPage usePreview={usePreview} renderReports={({ placeId, placeName, roomId }) => (
+    <SchoolMapContentPage usePreview={usePreview} listLocation={listLocation} renderReports={({ placeId, placeName, roomId, reportId, onReportLoad }) => reportId ? (
+      // 피그마 R-09: 관리자 신고 상세도 학생과 같이 지도 오른쪽 패널에 띄운다.
+      <ManagerReportDetailPanel key={reportId} reportId={reportId} listLocation={listLocation} onLoad={onReportLoad} />
+    ) : (
         <ManagerReportList
           placeId={placeId}
           placeName={placeName}
@@ -758,7 +772,7 @@ const router = createBrowserRouter([
         handle: { header: { navigationLabel: '교내 지도' } },
         children: [
           { index: true, element: <SchoolMapPage /> },
-          { path: ':reportId', element: <ManagerReportDetailPage /> },
+          { path: ':reportId', element: <SchoolMapPage /> },
           { path: ':reportId/edit', ...editRoute },
         ],
       },

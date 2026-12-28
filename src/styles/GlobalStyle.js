@@ -1,8 +1,9 @@
 import { createGlobalStyle } from 'styled-components'
+import pageBackground from '../assets/redesign/page-background.png'
 
 export const GlobalStyle = createGlobalStyle`
   :root {
-    color-scheme: light dark;
+    color-scheme: light;
 
     --surface-primary: #ffffff;
     --surface-secondary: #f7f6f4;
@@ -40,6 +41,53 @@ export const GlobalStyle = createGlobalStyle`
     --shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 8px 28px rgba(78, 50, 23, 0.06);
     --shadow-warm-lift: 0 10px 30px rgba(78, 50, 23, 0.08);
 
+    /* 리디자인(겨울 밤) 시맨틱 토큰. 피그마 'Color · Semantic' 변수와 이름을 맞춘다. */
+    --rd-bg-scene-top: #12104a;
+    --rd-bg-scene-mid: #2b2a9a;
+    --rd-bg-scene-bottom: #6e73f0;
+    --rd-surface-glass: #f4f4ffe0;
+    --rd-surface-glass-strong: #fffffff5;
+    --rd-surface-glass-dark: #12104a8c;
+    --rd-surface-frost-panel: #ffffffd6;
+    --rd-surface-solid: #fffffff2;
+    --rd-surface-input: #ffffffeb;
+    --rd-surface-inset: #e8e9ff;
+    --rd-surface-overlay: #12104a99;
+    --rd-text-primary: #1b1a3f;
+    --rd-text-secondary: #4e5074;
+    --rd-text-on-brand: #ffffff;
+    --rd-text-on-scene: #ffffff;
+    --rd-text-link: #5558de;
+    --rd-text-disabled: #b3b3d1;
+    --rd-brand-primary: #5558de;
+    --rd-brand-primary-pressed: #4244c8;
+    --rd-brand-soft: #e8e9ff;
+    --rd-brand-disabled: #d3d5fd;
+    --rd-border-default: #d3d5fd;
+    --rd-border-strong: #8f94f7;
+    --rd-border-focus: #6e73f0;
+    --rd-border-glass: #ffffff99;
+    --rd-status-received-bg: #fff0d6;
+    --rd-status-received-fg: #b86f00;
+    --rd-status-received-dot: #ffb84d;
+    --rd-status-progress-bg: #ece6ff;
+    --rd-status-progress-fg: #5b3fc4;
+    --rd-status-progress-dot: #8b6cf0;
+    --rd-status-done-bg: #d9f7f0;
+    --rd-status-done-fg: #1e8f7b;
+    --rd-status-done-dot: #3fcfb4;
+    --rd-feedback-danger: #c42f6f;
+    --rd-feedback-danger-soft: #fce6ef;
+    --rd-pin-low: #b4b7fb;
+    --rd-pin-mid: #8b6cf0;
+    --rd-pin-high: #5558de;
+    --rd-accent-glow: #ffb84d;
+    --rd-accent-aurora: #3fcfb4;
+    --rd-indigo-700: #4244c8;
+    --rd-glow-primary: 0 6px 18px #6e73f08c;
+    --rd-shadow-panel: 0 12px 32px #1a1a6624;
+    --rd-highlight-inset: inset 0 1px 0 #ffffff99;
+
     font-family: ${({ theme }) => theme.report.font.family};
     background: var(--surface-primary);
     color: var(--text-primary);
@@ -49,27 +97,6 @@ export const GlobalStyle = createGlobalStyle`
     -moz-osx-font-smoothing: grayscale;
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --surface-primary: #11100f;
-      --surface-secondary: #1a1816;
-      --surface-elevated: #24211e;
-      --surface-warm: #302a25;
-      --text-primary: #f6f2ee;
-      --text-secondary: #c8c0b8;
-      --text-tertiary: #948b82;
-      --border-default: #39342f;
-      --border-subtle: rgba(255, 255, 255, 0.08);
-      --accent-primary: #f6f2ee;
-      --accent-warm: #5c4b3d;
-      --focus-ring: rgba(147, 197, 253, 0.56);
-      --status-success: #75d49c;
-      --status-warning: #f0bd63;
-      --status-error: #ff8d87;
-      --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 18px 42px rgba(0, 0, 0, 0.28);
-      --shadow-warm-lift: 0 18px 44px rgba(0, 0, 0, 0.34);
-    }
-  }
 
   * {
     box-sizing: border-box;
@@ -77,16 +104,18 @@ export const GlobalStyle = createGlobalStyle`
 
   html {
     min-width: 320px;
-    background: var(--surface-primary);
+    background: var(--rd-bg-scene-top);
   }
 
   body {
     margin: 0;
     min-width: 320px;
     min-height: 100dvh;
+    color: var(--rd-text-primary);
+    /* 모든 화면이 같은 겨울 밤 배경 위에 글래스 패널을 띄운다. */
     background:
-      radial-gradient(circle at top left, color-mix(in srgb, var(--surface-warm) 70%, transparent), transparent 34rem),
-      var(--surface-primary);
+      url(${pageBackground}) center / cover no-repeat fixed,
+      linear-gradient(180deg, var(--rd-bg-scene-top), var(--rd-bg-scene-mid) 55%, var(--rd-bg-scene-bottom));
   }
 
   body,
@@ -118,8 +147,8 @@ export const GlobalStyle = createGlobalStyle`
   }
 
   ::selection {
-    background: var(--accent-warm);
-    color: var(--text-primary);
+    background: var(--rd-brand-soft);
+    color: var(--rd-text-primary);
   }
 
   @media (prefers-reduced-motion: reduce) {
