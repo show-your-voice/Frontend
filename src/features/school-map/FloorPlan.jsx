@@ -195,7 +195,7 @@ function clampZoom(value) {
 export default function FloorPlan({
   floorPlaces, quickPlaces, selectedPlaceId, selectedRoom, roomCounts, onPlaceChange, onRoomSelect, onPinSelect,
   usePreview, floorResult, placesLoading, placesError, onRetryPlaces, onRetryFloor, roomIdsByName, roomCountsByName,
-  management, renderRoomEditor, mapActions,
+  management, onRoomEdit, renderRoomEditor,
 }) {
   const frameRef = useRef(null)
   const places = [...floorPlaces, ...quickPlaces]
@@ -265,7 +265,6 @@ export default function FloorPlan({
         {quickPlaces.map((place) => <Chip key={place.id} type="button" $selected={place.id === selectedPlaceId} aria-pressed={place.id === selectedPlaceId} onClick={() => onPlaceChange(place.id)}>{place.name}</Chip>)}
       </MapHeader>
       <PlanViewport ref={frameRef} $management={management}>
-        {mapActions}
         {hasFloorPlan && (
           <>
             <Sparkle src={sparkle} alt="" $side="left" $size={18} />
@@ -282,6 +281,7 @@ export default function FloorPlan({
               roomCounts={fallback ? new Map(data.rooms.map((room) => [room.id, roomCountsByName.get(room.name) ?? 0])) : roomCounts}
               selectedRoom={fallback ? null : selectedRoom}
               onRoomSelect={fallback ? (_, name) => onRoomSelect(roomIdsByName.get(name), name) : onRoomSelect}
+              onRoomEdit={onRoomEdit}
               onPinSelect={onPinSelect}
               roomIdsByName={fallback ? roomIdsByName : undefined}
               renderRoomEditor={renderRoomEditor}
