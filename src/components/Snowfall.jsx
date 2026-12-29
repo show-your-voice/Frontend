@@ -74,7 +74,8 @@ function startSnow(canvas) {
     previous = now
     context.clearRect(0, 0, width, height)
 
-    const scan = now - lastScan > SCAN_INTERVAL
+    // 카드가 다른 카드로 바뀌면 기다리지 않고 바로 다시 찾는다.
+    const scan = now - lastScan > SCAN_INTERVAL || piles.some((pile) => !pile.element.isConnected)
     if (scan) {
       lastScan = now
       scanSurfaces()

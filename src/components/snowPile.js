@@ -45,6 +45,8 @@ export function createPile(element) {
   }
 
   function measure() {
+    // 화면에서 빠진 카드는 크기가 0으로 나온다. 새 카드가 눈을 이어받도록 마지막 상태를 남겨 둔다.
+    if (!element.isConnected) return
     rect = element.getBoundingClientRect()
     if (Math.abs(rect.width - width) > 1) layout()
   }
