@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import styled from 'styled-components'
+import styled, { createGlobalStyle } from 'styled-components'
+import { createSnowballs, SNOW_CURSOR } from './snowballs.js'
 import { createPile, SNOW_SURFACE } from './snowPile.js'
 
 const AREA_PER_FLAKE = 4500 // 화면 넓이(px²) 이만큼마다 눈송이 하나
@@ -16,6 +17,12 @@ const Canvas = styled.canvas`
   width: 100%;
   height: 100%;
   pointer-events: none;
+`
+
+// 눈덩이를 집을 수 있을 때와 들고 있을 때의 커서.
+const SnowCursor = createGlobalStyle`
+  html[${SNOW_CURSOR}='grab'], html[${SNOW_CURSOR}='grab'] * { cursor: grab !important; }
+  html[${SNOW_CURSOR}='grabbing'], html[${SNOW_CURSOR}='grabbing'] * { cursor: grabbing !important; }
 `
 
 // depth가 1에 가까울수록 가까운 눈이라 크고, 빠르고, 진하다. 제곱해서 작은 눈이 더 많게 한다.
@@ -43,6 +50,7 @@ function startSnow(canvas) {
   let previous = 0
   let piles = []
   let lastScan = -Infinity
+  const snowballs = createSnowballs(() => piles)
 
   function resize() {
     const ratio = Math.min(window.devicePixelRatio || 1, 2)
@@ -63,7 +71,8 @@ function startSnow(canvas) {
       const existing = piles.find((pile) => pile.element === element)
       if (existing) return existing
       const pile = createPile(element)
-      removed.some((old) => pile.inherit(old))
+      const inherited = removed.find((old) => pile.inherit(old))
+      if (inherited) snowballs.movePile(inherited, pile)
       return pile
     })
   }
@@ -86,6 +95,9 @@ function startSnow(canvas) {
       pile.settle(seconds)
       pile.draw(context, height)
     }
+    snowballs.update(seconds, height)
+    snowballs.draw(context)
+    context.fillStyle = '#fff'
 
     for (const flake of flakes) {
       const previousY = flake.y
@@ -112,11 +124,12 @@ function startSnow(canvas) {
   return () => {
     window.removeEventListener('resize', resize)
     cancelAnimationFrame(frame)
+    snowballs.destroy()
     context.clearRect(0, 0, width, height)
   }
 }
 
-// 모든 화면에 내리는 눈. data-snow-surface를 단 카드 윗면에는 쌓인다. 동작 줄이기를 켠 사용자에게는 보여주지 않는다.
+// 모든 화면에 내리는 눈. data-snow-surface를 단 카드 윗면에는 쌓이고, 쌓인 눈으로 눈사람을 만들 수 있다. 동작 줄이기를 켠 사용자에게는 보여주지 않는다.
 export default function Snowfall() {
   const canvasRef = useRef(null)
 
@@ -137,5 +150,10 @@ export default function Snowfall() {
     }
   }, [])
 
-  return <Canvas ref={canvasRef} aria-hidden="true" />
+  return (
+    <>
+      <SnowCursor />
+      <Canvas ref={canvasRef} aria-hidden="true" />
+    </>
+  )
 }
