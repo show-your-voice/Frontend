@@ -45,6 +45,8 @@ export function createPile(element) {
   }
 
   function measure() {
+    // 화면에서 빠진 카드는 크기가 0으로 나온다. 새 카드가 눈을 이어받도록 마지막 상태를 남겨 둔다.
+    if (!element.isConnected) return
     rect = element.getBoundingClientRect()
     if (Math.abs(rect.width - width) > 1) layout()
   }
@@ -96,6 +98,26 @@ export function createPile(element) {
       heights[i] = Math.min(limits[i], current + ((left + heights[i + 1]) / 2 - current) * amount)
       left = current
     }
+  }
+
+  // 눈덩이가 놓일 수 있는 자리인지 보고 칸 번호를 돌려준다. 카드 밖이거나 가려진 곳이면 -1이다.
+  function columnAt(x) {
+    const column = Math.round((x - rect.left) / STEP)
+    return column >= 0 && column < heights.length && limits[column] >= 1 && !covered[column] ? column : -1
+  }
+
+  // x를 중심으로 눈을 퍼내고, 퍼낸 양(px²)을 돌려준다. 가장자리는 조금 남겨 자연스럽게 파인다.
+  function scoop(x, reach) {
+    const center = columnAt(x)
+    if (center < 0) return 0
+    const span = Math.ceil(reach / STEP)
+    let amount = 0
+    for (let i = Math.max(0, center - span); i <= Math.min(heights.length - 1, center + span); i += 1) {
+      const taken = heights[i] * smoothstep(1.35 * (1 - Math.abs(i - center) / (span + 1)))
+      heights[i] -= taken
+      amount += taken * STEP
+    }
+    return amount
   }
 
   function drawRun(context, start, end) {
@@ -151,6 +173,12 @@ export function createPile(element) {
     catchFlake,
     settle,
     draw,
+    scoop,
+    // 쌓인 눈의 윗면과 카드 윗면의 y좌표. 눈덩이가 놓일 수 없는 곳이면 null이다.
+    surfaceAt(x) {
+      const column = columnAt(x)
+      return column < 0 ? null : { snow: surfaceY(column), card: rect.top + edge[column] }
+    },
     getRect: () => rect,
     getHeights: () => heights,
     // 목록 → 상세처럼 같은 자리에 카드가 바뀌면 쌓인 눈을 이어받는다.
